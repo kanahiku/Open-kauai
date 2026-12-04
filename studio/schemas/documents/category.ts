@@ -1,8 +1,8 @@
 import { defineField, defineType } from 'sanity';
 
 /**
- * A listing category. `section` groups categories into the three home page sections
- * (Activities, Dining, Stay); everything else is "More" and appears under browse pages.
+ * A listing category. `section` groups categories into the five home page sections
+ * (Activities, Dining, Stay, Shopping, Services); everything else is "More" and appears under browse pages.
  */
 export const category = defineType({
   name: 'category',
@@ -27,6 +27,8 @@ export const category = defineType({
           { title: 'Activities', value: 'activities' },
           { title: 'Dining', value: 'dining' },
           { title: 'Stay', value: 'stay' },
+          { title: 'Shopping', value: 'shopping' },
+          { title: 'Services', value: 'services' },
           { title: 'More', value: 'more' },
         ],
         layout: 'radio',

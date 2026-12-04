@@ -1,0 +1,53 @@
+---
+/**
+ * One checkbox group in the listing sidebar (Type, Area). Scrolls once the list gets long,
+ * so a section with many categories stays compact.
+ */
+import type { FilterOption } from '~/lib/section-page';
+
+interface Props {
+  title?: string;
+  /** Which filter this group drives. */
+  attr: 'type' | 'area';
+  options: FilterOption[];
+}
+
+const { title, attr, options } = Astro.props;
+---
+
+{
+  options.length > 1 && (
+    <fieldset class="flex w-full flex-col gap-3 border-t border-line pt-3">
+      {title && (
+        <legend class="float-left w-full pb-3 font-display text-[13px] leading-4 tracking-[1.6px] text-teal uppercase">
+          {title}
+        </legend>
+      )}
+      <div class="flex max-h-64 flex-col gap-3 overflow-y-auto pr-1">
+        {options.map((option) => (
+          <label class="flex cursor-pointer items-center gap-2.5">
+            <input type="checkbox" value={option.value} {...{ [`data-${attr}`]: true }} class="peer sr-only" />
+            <span class="flex size-5 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-line bg-white peer-checked:border-teal peer-checked:bg-teal peer-focus-visible:ring-2 peer-focus-visible:ring-sky peer-checked:[&>svg]:block">
+              <svg
+                class="hidden"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="white"
+                stroke-width="3.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            <span class="min-w-0 flex-1 font-serif text-[17px] leading-[26px] text-ink">{option.label}</span>
+            <span class="font-sans text-xs leading-4 text-muted">{option.count}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}

@@ -6,6 +6,7 @@
  * Text is always set with `textContent`, never `innerHTML`, so scraped names cannot inject markup.
  */
 import type { FilterOption, MapItem } from '~/lib/map-page';
+import { pinColor } from '~/lib/section-colors';
 
 type FilterKey = 'type' | 'area' | 'price';
 type ToggleKey = 'open' | 'owned';
@@ -26,9 +27,6 @@ interface Config {
   assets: {
     dotOpen: string;
     dotClosed: string;
-    pinOpen: string;
-    pinClosed: string;
-    pinSelected: string;
     listIcon: string;
     mapIcon: string;
   };
@@ -42,6 +40,25 @@ const CAROUSEL_LIMIT = 60;
 const PHOTO_SIZE: Record<Kind, [number, number]> = { row: [296, 256], popover: [552, 240], card: [600, 240] };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+const pinCache = new Map<string, string>();
+
+/** A round pin in `color` with a white ring and soft shadow, as a data URL (one per colour and size). */
+function pinSrc(color: string, selected: boolean): string {
+  const key = `${color}${selected}`;
+  const cached = pinCache.get(key);
+  if (cached) return cached;
+  const [size, c, r, stroke] = selected ? [42, 21, 15, 4] : [28, 14, 8.5, 3];
+  const cy = selected ? 19 : 12;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none">` +
+    `<defs><filter id="s" x="0" y="0" width="${size}" height="${size}" filterUnits="userSpaceOnUse">` +
+    `<feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#00334D" flood-opacity="0.3"/></filter></defs>` +
+    `<circle cx="${c}" cy="${cy}" r="${r}" fill="${color}" stroke="white" stroke-width="${stroke}" filter="url(#s)"/></svg>`;
+  const url = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  pinCache.set(key, url);
+  return url;
+}
 
 function sized(url: string, width: number, height: number): string {
   try {
@@ -261,16 +278,16 @@ export function initMapExplorer(root: HTMLElement): void {
 
   function stylePin(button: HTMLButtonElement, item: MapItem, selected: boolean) {
     const img = button.firstElementChild as HTMLImageElement;
-    // The SVGs carry their own shadow, so the circle is not centred: these are its centres.
-    const [src, size, cx, cy] = selected
-      ? [assets.pinSelected, 42, 21, 19]
-      : [item.open ? assets.pinOpen : assets.pinClosed, 28, 14, 12];
-    img.src = src as string;
-    img.width = size as number;
-    img.height = size as number;
-    img.style.left = `${-(cx as number)}px`;
-    img.style.top = `${-(cy as number)}px`;
+    // The SVG carries its own shadow, so the circle is not centred: these are its centres.
+    const [size, cx, cy] = selected ? [42, 21, 19] : [28, 14, 12];
+    img.src = pinSrc(pinColor(item.s), selected);
+    img.width = size;
+    img.height = size;
+    img.style.left = `${-cx}px`;
+    img.style.top = `${-cy}px`;
     img.style.transformOrigin = `${cx}px ${cy}px`;
+    // Closed places keep their section colour but fade back, so open ones stand out.
+    img.style.opacity = item.open || selected ? '1' : '0.65';
     button.style.zIndex = selected ? '3' : item.open ? '2' : '1';
     button.setAttribute('aria-pressed', String(selected));
   }

@@ -157,7 +157,7 @@ const searchPage = {
   _type: 'searchPage',
   seoTitle: 'Search',
   title: 'Search Kauaʻi',
-  placeholder: 'Search places, businesses, activities',
+  placeholder: 'Search by name, type or place, like “kayak Kapaʻa”',
   buttonLabel: 'Search',
   clearLabel: 'Clear search',
   resultsTemplate: '{count} results for “{query}”',

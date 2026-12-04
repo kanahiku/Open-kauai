@@ -2,7 +2,7 @@
  * GROQ for the site. Only published documents are read (the client uses the "published"
  * perspective). Listings must be `listed != false`.
  */
-export const SECTION_KEYS = ['activities', 'dining', 'stay'] as const;
+export const SECTION_KEYS = ['activities', 'dining', 'stay', 'shopping', 'services'] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
 const IMAGE = `{ alt, hotspot, crop, asset }`;
@@ -172,6 +172,7 @@ export const SECTION_PAGE_QUERY = `*[_id == $id][0]{
   clearAllLabel,
   openNowLabel,
   locallyOwnedLabel,
+  typeTitle,
   areaTitle,
   priceTitle,
   showMoreLabel,
@@ -191,8 +192,7 @@ export const SECTION_BUSINESSES_QUERY = `*[_type == "business" && listed != fals
   "regionOrder": *[_type == "region" && references(^.area._ref)][0].order,
   "categoryId": category->_id,
   "categorySlug": category->slug.current,
-  "categoryTitle": category->title,
-  "categoryOrder": category->order
+  "categoryTitle": category->title
 }`;
 
 export const BUSINESS_PAGE_QUERY = `*[_id == "businessPage"][0]{
@@ -211,7 +211,13 @@ export const BUSINESS_PAGE_QUERY = `*[_id == "businessPage"][0]{
   websiteLabel,
   directionsLabel,
   nearbyTitle,
-  nearbyFallbackTitle
+  nearbyFallbackTitle,
+  bookLabel,
+  quickFactsTitle,
+  bookingStyleTitle,
+  ownerIdentityTitle,
+  quickFactLabels,
+  bookingStyleLabels
 }`;
 
 export const BUSINESS_DETAIL_QUERY = `*[_type == "business" && listed != false && slug.current == $slug][0]{
@@ -228,6 +234,9 @@ export const BUSINESS_DETAIL_QUERY = `*[_type == "business" && listed != false &
   mentions,
   offerings[]{ title, note },
   goodToKnow[]{ title, note },
+  quickFacts,
+  bookingStyle,
+  ownerIdentity,
   bookingUrl,
   openingHours[] { days, opens, closes },
   hoursNote,

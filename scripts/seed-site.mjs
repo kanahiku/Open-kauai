@@ -45,12 +45,12 @@ function spreadPicks(candidates, count, required) {
 }
 
 const located = await client.fetch(
-  `*[_type == "business" && listed != false && defined(location) && category->section in ["activities","dining","stay"]]
+  `*[_type == "business" && listed != false && defined(location) && category->section in ["activities","dining","stay","shopping","services"]]
     | order(featured desc, name asc) {
       _id, name, featured, "section": category->section, "lat": location.lat, "lng": location.lng
     }`
 );
-const rows = ['activities', 'dining', 'stay']
+const rows = ['activities', 'dining', 'stay', 'shopping', 'services']
   .map((section) => located.find((b) => b.section === section && b.featured))
   .filter(Boolean);
 const pins = spreadPicks(located, 13, rows);
@@ -66,6 +66,7 @@ const tileImages = {
   activities: await uploadImage('tile-activities.jpg'),
   dining: await uploadImage('tile-dining.jpg'),
   stay: await uploadImage('tile-stay.jpg'),
+  // Shopping and Services have no stock photo: their tiles are set from a listing photo by the sheet import.
 };
 
 const section = (name, i, fields) => ({
@@ -86,7 +87,7 @@ const homePage = {
   heroTitle: 'Kauaʻi, by the people who live here.',
   heroLede: 'Dining, places to stay and things to do, from local businesses. See who’s open right now.',
   heroImage,
-  searchPlaceholder: 'Try “kayak in Hanalei” or “breakfast near me”',
+  searchPlaceholder: 'Search by name, type or place, like “kayak Kapaʻa”',
   searchLocationLabel: 'Anywhere on Kauaʻi',
   searchButtonLabel: 'Search',
   heroActiveSection: 'activities',
@@ -120,6 +121,24 @@ const homePage = {
       shelfEyebrow: 'STAY',
       shelfTitle: 'Places to rest',
     }),
+    section('shopping', 4, {
+      tabLabel: 'Shopping',
+      tabOrder: 4,
+      tileTitle: 'Shopping',
+      countNoun: 'places to shop',
+      comingSoonLabel: 'Coming soon',
+      shelfEyebrow: 'SHOPPING',
+      shelfTitle: 'Where to shop',
+    }),
+    section('services', 5, {
+      tabLabel: 'Services',
+      tabOrder: 5,
+      tileTitle: 'Services',
+      countNoun: 'local services',
+      comingSoonLabel: 'Coming soon',
+      shelfEyebrow: 'SERVICES',
+      shelfTitle: 'Help on the island',
+    }),
   ],
   madeHereEyebrow: 'LOCAL FIRST',
   madeHereTitle: 'Every pin is a neighbor.',
@@ -141,8 +160,10 @@ const siteSettings = {
     link('Dining', '/dining/', 1),
     link('Stay', '/stay/', 2),
     link('Activities', '/activities/', 3),
-    link('Guides', '/guides/', 4),
-    link('Map', '/map/', 5),
+    link('Shopping', '/shopping/', 4),
+    link('Services', '/services/', 5),
+    link('Guides', '/guides/', 6),
+    link('Map', '/map/', 7),
   ],
   headerAction: { label: 'List your business', href: '/for-businesses/' },
   menuLabel: 'Menu',
@@ -161,7 +182,9 @@ const siteSettings = {
         link('Dining', '/dining/', 1),
         link('Stay', '/stay/', 2),
         link('Activities', '/activities/', 3),
-        link('Map', '/map/', 4),
+        link('Shopping', '/shopping/', 4),
+        link('Services', '/services/', 5),
+        link('Map', '/map/', 6),
       ],
     },
     {

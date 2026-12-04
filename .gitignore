@@ -30,3 +30,6 @@ pnpm-lock.yaml
 .astro
 # Local scrape output
 .cache/
+
+# Dataset backups made before bulk imports
+backups/

@@ -1,10 +1,11 @@
 ---
 /**
- * Browse page for one section: title block, type chips, filter sidebar and a grid of listing cards.
+ * Browse page for one section: title block, filter sidebar and a grid of listing cards.
  * Every listing is rendered on the server (good for search engines). The script in
  * `scripts/section-filter.ts` filters, sorts and pages them in the browser, and keeps the URL in sync.
  * Filters only appear when the listings have something to filter by.
  */
+import SectionFilters from '~/components/directory/SectionFilters.astro';
 import ListingCard from '~/components/home/ListingCard.astro';
 import { assetUrl } from '~/utils/assets';
 import type { SectionPageContent } from '~/lib/section-page';
@@ -12,7 +13,6 @@ import type { ListingLabels } from '~/lib/site';
 import caretDown from '~/assets/icons/caret-down.svg';
 import listIcon from '~/assets/icons/list.svg';
 import mapIcon from '~/assets/icons/map-trifold.svg';
-import slidersIcon from '~/assets/icons/sliders.svg';
 
 interface Props {
   page: SectionPageContent;
@@ -24,11 +24,7 @@ const PAGE_SIZE = 12;
 const { page, labels = {} } = Astro.props;
 const { copy, items, types, areas, hasOwned } = page;
 
-const showChips = types.length > 1;
 const config = { pageSize: PAGE_SIZE, countTemplate: copy.countTemplate ?? '' };
-
-const group = 'flex w-full flex-col gap-3 border-t border-line pt-3';
-const groupTitle = 'font-display text-[13px] leading-4 tracking-[1.6px] text-teal uppercase';
 ---
 
 <div data-section-list>
@@ -113,125 +109,11 @@ const groupTitle = 'font-display text-[13px] leading-4 tracking-[1.6px] text-tea
           </div>
         </div>
       </div>
-
-      {
-        showChips && (
-          <ul class="-mx-5 flex gap-3.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
-            {[{ value: '', label: copy.allTypesLabel ?? '' }, ...types].map((type) => (
-              <li class="shrink-0">
-                <button
-                  type="button"
-                  data-chip={type.value}
-                  aria-pressed={type.value === '' ? 'true' : 'false'}
-                  class="flex items-center gap-2 rounded-pill border border-line bg-white px-[18px] py-[11px] font-sans text-[13px] leading-[18px] font-semibold whitespace-nowrap text-ink transition-colors hover:border-teal aria-pressed:border-teal aria-pressed:bg-teal-wash aria-pressed:text-teal-deep"
-                >
-                  {type.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )
-      }
     </div>
   </section>
 
   <div class="site-frame flex flex-col gap-6 py-8 lg:flex-row lg:gap-8 lg:py-14">
-    {
-      (
-        <div class="lg:w-[268px] lg:shrink-0">
-          <button
-            type="button"
-            data-filters-toggle
-            aria-expanded="false"
-            class="flex items-center gap-2 rounded-pill border border-line bg-white px-[18px] py-[9px] font-sans text-[13px] leading-[18px] font-semibold text-ink lg:hidden"
-          >
-            <img src={assetUrl(slidersIcon)} alt="" class="size-3.5" />
-            {copy.filtersTitle}
-          </button>
-
-          <aside
-            data-filters-panel
-            aria-label={copy.filtersTitle}
-            class="flex flex-col gap-6 pr-3 max-lg:mt-4 max-lg:[&:not([data-open=true])]:hidden lg:sticky lg:top-6 lg:border-r lg:border-line"
-          >
-            <div class="flex items-center justify-between">
-              <h2 class="font-display text-2xl leading-[30px] text-teal-deep">{copy.filtersTitle}</h2>
-              <button
-                type="button"
-                data-clear
-                class="font-sans text-sm leading-5 font-semibold text-teal hover:underline"
-              >
-                {copy.clearAllLabel}
-              </button>
-            </div>
-
-            <div class="flex flex-col gap-3">
-              {copy.openNowLabel && (
-                <div class="flex items-center justify-between">
-                  <span class="font-serif text-[17px] leading-[26px] text-ink">{copy.openNowLabel}</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked="false"
-                    aria-label={copy.openNowLabel}
-                    data-toggle="open"
-                    class="group relative h-[26px] w-11 shrink-0 rounded-pill bg-line transition-colors aria-checked:bg-teal"
-                  >
-                    <span class="absolute top-[3px] left-[3px] size-5 rounded-full bg-white shadow transition-transform group-aria-checked:translate-x-[18px]" />
-                  </button>
-                </div>
-              )}
-              {hasOwned && copy.locallyOwnedLabel && (
-                <div class="flex items-center justify-between">
-                  <span class="font-serif text-[17px] leading-[26px] text-ink">{copy.locallyOwnedLabel}</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked="false"
-                    aria-label={copy.locallyOwnedLabel}
-                    data-toggle="owned"
-                    class="group relative h-[26px] w-11 shrink-0 rounded-pill bg-line transition-colors aria-checked:bg-teal"
-                  >
-                    <span class="absolute top-[3px] left-[3px] size-5 rounded-full bg-white shadow transition-transform group-aria-checked:translate-x-[18px]" />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {areas.length > 0 && (
-              <fieldset class={group}>
-                {copy.areaTitle && <legend class={`${groupTitle} float-left w-full pb-3`}>{copy.areaTitle}</legend>}
-                <div class="flex flex-col gap-3">
-                  {areas.map((area) => (
-                    <label class="flex cursor-pointer items-center gap-2.5">
-                      <input type="checkbox" value={area.value} data-area class="peer sr-only" />
-                      <span class="flex size-5 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-line bg-white peer-checked:border-teal peer-checked:bg-teal peer-focus-visible:ring-2 peer-focus-visible:ring-sky peer-checked:[&>svg]:block">
-                        <svg
-                          class="hidden"
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="white"
-                          stroke-width="3.5"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M5 12.5l4.5 4.5L19 7.5" />
-                        </svg>
-                      </span>
-                      <span class="min-w-0 flex-1 font-serif text-[17px] leading-[26px] text-ink">{area.label}</span>
-                      <span class="font-sans text-xs leading-4 text-muted">{area.count}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-          </aside>
-        </div>
-      )
-    }
+    <SectionFilters copy={copy} types={types} areas={areas} hasOwned={hasOwned} />
 
     <div class="min-w-0 flex-1">
       <ul data-grid class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">

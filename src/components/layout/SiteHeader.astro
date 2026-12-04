@@ -5,8 +5,8 @@
  * Mobile uses a details/summary menu (no JS).
  */
 import Logo from '~/components/Logo.astro';
-import { assetUrl } from '~/utils/assets';
-import sparkleAi from '~/assets/icons/sparkle-ai.svg';
+// import { assetUrl } from '~/utils/assets'; // only the hidden Ask Kauaʻi button used it
+// import sparkleAi from '~/assets/icons/sparkle-ai.svg'; // Ask Kauaʻi is hidden for now
 import type { SiteSettings } from '~/lib/site';
 
 interface Props {
@@ -19,7 +19,8 @@ interface Props {
 const { settings, overlay = false, currentPath = '' } = Astro.props;
 const links = settings.headerLinks ?? [];
 const action = settings.headerAction?.label && settings.headerAction.href ? settings.headerAction : undefined;
-const askAction = settings.askAction?.label && settings.askAction.href ? settings.askAction : undefined;
+// Ask Kauaʻi is hidden for now. To bring it back, restore this line, the import above and the block in the nav.
+// const askAction = settings.askAction?.label && settings.askAction.href ? settings.askAction : undefined;
 
 const normalize = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
 const isCurrent = (href: string) => {
@@ -72,6 +73,8 @@ const isCurrent = (href: string) => {
         )
       }
       {
+        /* Ask Kauaʻi is hidden for now:
+      {
         askAction && (
           <a
             href={askAction.href}
@@ -91,6 +94,9 @@ const isCurrent = (href: string) => {
             <span class="hidden sm:inline">{askAction.label}</span>
           </a>
         )
+      }
+
+      */
       }
 
       <details class="group relative lg:hidden">

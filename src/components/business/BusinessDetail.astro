@@ -5,6 +5,7 @@
  * listing has nothing for it. Copy comes from the `businessPage` and `sectionPage` documents.
  */
 import Image from '~/components/common/Image.astro';
+import BusinessFacts from '~/components/business/BusinessFacts.astro';
 import ListingCard from '~/components/home/ListingCard.astro';
 import { assetUrl } from '~/utils/assets';
 import type { BusinessPageContent } from '~/lib/business-page';
@@ -169,6 +170,8 @@ const button =
         )
       }
 
+      <BusinessFacts page={page} />
+
       {
         page.description && (
           <section class="flex flex-col gap-3" aria-label={copy.aboutTitle}>
@@ -182,11 +185,13 @@ const button =
         page.offerings.length > 0 && (
           <section class="flex flex-col gap-3" aria-label={section?.copy.offeringsTitle}>
             {section?.copy.offeringsTitle && <h2 class={`${eyebrow} text-teal`}>{section.copy.offeringsTitle}</h2>}
-            <ul class="grid gap-3.5 sm:grid-cols-3">
+            <ul class="flex flex-wrap gap-2">
               {page.offerings.map((offering) => (
-                <li class="flex flex-col gap-1 rounded-card bg-tint p-5">
-                  <p class="font-display text-[21px] leading-[26px] text-ink">{offering.title}</p>
-                  {offering.note && <p class="font-sans text-xs leading-4 text-muted">{offering.note}</p>}
+                <li
+                  class="rounded-pill bg-sea px-3 py-[5px] font-sans text-[13px] leading-[18px] font-semibold text-teal-deep"
+                  title={offering.note || undefined}
+                >
+                  {offering.title}
                 </li>
               ))}
             </ul>
@@ -236,14 +241,14 @@ const button =
         }
 
         {
-          actions.bookingUrl && section?.copy.primaryActionLabel && (
+          actions.bookingUrl && actions.bookingLabel && (
             <a
               href={actions.bookingUrl}
               target="_blank"
               rel="noopener noreferrer"
               class="flex w-full items-center justify-center rounded-pill bg-teal px-5 py-3.5 font-sans text-sm leading-5 font-semibold text-white transition-colors hover:bg-teal-deep"
             >
-              {section.copy.primaryActionLabel}
+              {actions.bookingLabel}
             </a>
           )
         }

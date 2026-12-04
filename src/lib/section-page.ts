@@ -1,5 +1,5 @@
 /**
- * Content for a browse page (/activities/, /dining/, /stay/): copy from the `sectionPage` document
+ * Content for a browse page (/activities/, /dining/, /stay/, /shopping/, /services/): copy from the `sectionPage` document
  * plus every listed business in the section. Filter options (types, regions) are derived from
  * the listings, so a filter only appears when there is something to filter by.
  */
@@ -28,6 +28,7 @@ export interface SectionCopy {
   clearAllLabel?: string;
   openNowLabel?: string;
   locallyOwnedLabel?: string;
+  typeTitle?: string;
   areaTitle?: string;
   priceTitle?: string;
   showMoreLabel?: string;
@@ -46,7 +47,6 @@ interface RawSectionBusiness extends RawBusiness {
   categoryId?: string | null;
   categorySlug?: string | null;
   categoryTitle?: string | null;
-  categoryOrder?: number | null;
 }
 
 export interface SectionItem {
@@ -112,15 +112,11 @@ export function buildSectionPage(copy: SectionCopy, businesses: RawSectionBusine
     rankName: rankName.get(business._id) ?? 0,
   }));
 
-  const typeOrder = new Map<string, number>();
-  for (const { business } of cards) {
-    if (business.categorySlug) typeOrder.set(business.categorySlug, business.categoryOrder ?? 99);
-  }
   const types = tally(
     cards
       .filter(({ business }) => business.categorySlug && business.categoryTitle)
       .map(({ business }) => ({ value: business.categorySlug!, label: business.categoryTitle! }))
-  ).sort((a, b) => (typeOrder.get(a.value) ?? 99) - (typeOrder.get(b.value) ?? 99) || a.label.localeCompare(b.label));
+  ).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 
   const regionOrder = new Map<string, number>();
   for (const { business } of cards) {

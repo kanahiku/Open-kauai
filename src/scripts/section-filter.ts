@@ -1,7 +1,7 @@
 /**
  * Filtering, sorting and paging for a section page (/activities/, /dining/, /stay/).
  * Every listing is already in the HTML; this only shows, hides and reorders them, and keeps the
- * filters in the URL (?category=, ?area=a,b, ?open=1, ?owned=1, ?sort=name).
+ * filters in the URL (?category=a,b, ?area=a,b, ?open=1, ?owned=1, ?sort=name).
  */
 
 type Sort = 'open' | 'name';
@@ -12,7 +12,7 @@ interface Config {
 }
 
 interface State {
-  type: string;
+  types: Set<string>;
   areas: Set<string>;
   open: boolean;
   owned: boolean;
@@ -32,14 +32,14 @@ export function initSectionList(root: HTMLElement): void {
   const more = root.querySelector<HTMLElement>('[data-more]');
   const sortSelect = root.querySelector<HTMLSelectElement>('[data-sort]');
   const sortText = root.querySelector<HTMLElement>('[data-sort-text]');
-  const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-chip]')];
+  const typeBoxes = [...root.querySelectorAll<HTMLInputElement>('input[data-type]')];
   const areaBoxes = [...root.querySelectorAll<HTMLInputElement>('input[data-area]')];
   const toggles = [...root.querySelectorAll<HTMLButtonElement>('[data-toggle]')];
   const panel = root.querySelector<HTMLElement>('[data-filters-panel]');
   const panelToggle = root.querySelector<HTMLButtonElement>('[data-filters-toggle]');
 
   const state: State = {
-    type: '',
+    types: new Set(),
     areas: new Set(),
     open: false,
     owned: false,
@@ -49,10 +49,9 @@ export function initSectionList(root: HTMLElement): void {
 
   // ---------- read the URL ----------
   const params = new URLSearchParams(window.location.search);
-  const knownTypes = new Set(chips.map((chip) => chip.dataset.chip ?? ''));
+  const knownTypes = new Set(typeBoxes.map((box) => box.value));
   const knownAreas = new Set(areaBoxes.map((box) => box.value));
-  const type = params.get('category') ?? '';
-  if (knownTypes.has(type)) state.type = type;
+  for (const type of (params.get('category') ?? '').split(',')) if (knownTypes.has(type)) state.types.add(type);
   for (const area of (params.get('area') ?? '').split(',')) if (knownAreas.has(area)) state.areas.add(area);
   state.open = params.get('open') === '1' && toggles.some((t) => t.dataset.toggle === 'open');
   state.owned = params.get('owned') === '1' && toggles.some((t) => t.dataset.toggle === 'owned');
@@ -62,7 +61,7 @@ export function initSectionList(root: HTMLElement): void {
   const rank = (item: HTMLElement) => Number(item.dataset[state.sort === 'name' ? 'rankName' : 'rankOpen']);
 
   function matches(item: HTMLElement): boolean {
-    if (state.type && item.dataset.type !== state.type) return false;
+    if (state.types.size > 0 && !state.types.has(item.dataset.type ?? '')) return false;
     if (state.areas.size > 0 && !state.areas.has(item.dataset.area ?? '')) return false;
     if (state.open && !item.dataset.open) return false;
     if (state.owned && !item.dataset.owned) return false;
@@ -71,7 +70,7 @@ export function initSectionList(root: HTMLElement): void {
 
   function syncUrl() {
     const next = new URLSearchParams();
-    if (state.type) next.set('category', state.type);
+    if (state.types.size) next.set('category', [...state.types].join(','));
     if (state.areas.size) next.set('area', [...state.areas].join(','));
     if (state.open) next.set('open', '1');
     if (state.owned) next.set('owned', '1');
@@ -81,7 +80,7 @@ export function initSectionList(root: HTMLElement): void {
   }
 
   function syncControls() {
-    for (const chip of chips) chip.setAttribute('aria-pressed', String((chip.dataset.chip ?? '') === state.type));
+    for (const box of typeBoxes) box.checked = state.types.has(box.value);
     for (const box of areaBoxes) box.checked = state.areas.has(box.value);
     for (const toggle of toggles)
       toggle.setAttribute('aria-checked', String(toggle.dataset.toggle === 'open' ? state.open : state.owned));
@@ -121,18 +120,11 @@ export function initSectionList(root: HTMLElement): void {
   }
 
   // ---------- events ----------
-  for (const chip of chips) {
-    chip.addEventListener('click', () => {
-      state.type = chip.dataset.chip ?? '';
-      resetPaging();
-      render();
-    });
-  }
-
-  for (const box of areaBoxes) {
+  for (const box of [...typeBoxes, ...areaBoxes]) {
     box.addEventListener('change', () => {
-      if (box.checked) state.areas.add(box.value);
-      else state.areas.delete(box.value);
+      const selected = box.hasAttribute('data-type') ? state.types : state.areas;
+      if (box.checked) selected.add(box.value);
+      else selected.delete(box.value);
       resetPaging();
       render();
     });
@@ -155,6 +147,7 @@ export function initSectionList(root: HTMLElement): void {
 
   root.querySelectorAll<HTMLElement>('[data-clear]').forEach((button) =>
     button.addEventListener('click', () => {
+      state.types.clear();
       state.areas.clear();
       state.open = false;
       state.owned = false;

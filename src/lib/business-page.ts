@@ -35,7 +35,25 @@ export interface BusinessCopy {
   directionsLabel?: string;
   nearbyTitle?: string;
   nearbyFallbackTitle?: string;
+  /** Fallback text for the main booking button when the section page has none. */
+  bookLabel?: string;
+  quickFactsTitle?: string;
+  bookingStyleTitle?: string;
+  ownerIdentityTitle?: string;
+  quickFactLabels?: Partial<Record<QuickFactKey, string | null>> | null;
+  bookingStyleLabels?: Partial<Record<BookingStyleKey, string | null>> | null;
 }
+
+export const QUICK_FACT_KEYS = [
+  'goodForKids',
+  'rainyDay',
+  'wheelchairAccessible',
+  'dogFriendly',
+  'openWeekends',
+  'openEvenings',
+] as const;
+export type QuickFactKey = (typeof QUICK_FACT_KEYS)[number];
+export type BookingStyleKey = 'walkIn' | 'reservations' | 'bookAhead';
 
 interface RawBusinessDetail {
   _id: string;
@@ -51,6 +69,9 @@ interface RawBusinessDetail {
   mentions?: (string | null)[] | null;
   offerings?: ({ title?: string | null; note?: string | null } | null)[] | null;
   goodToKnow?: ({ title?: string | null; note?: string | null } | null)[] | null;
+  quickFacts?: (string | null)[] | null;
+  bookingStyle?: string | null;
+  ownerIdentity?: (string | null)[] | null;
   bookingUrl?: string | null;
   openingHours?: OpeningWindow[] | null;
   hoursNote?: string | null;
@@ -88,6 +109,11 @@ export interface BusinessPageContent {
   mentions: string[];
   offerings: Fact[];
   goodToKnow: Fact[];
+  /** Labels for the quick-fact chips, in a fixed order. */
+  quickFacts: string[];
+  /** "Walk-ins welcome", "Reservations recommended" or "Book ahead". */
+  bookingStyle: string;
+  ownerIdentity: string[];
   photos: { src: string; alt: string }[];
   status: { open: boolean; label: string; needsConfirmation: boolean; noSchedule?: boolean };
   /** Heading for the hours card, from the copy. */
@@ -96,6 +122,8 @@ export interface BusinessPageContent {
   hoursNote: string;
   actions: {
     bookingUrl?: string;
+    /** Text on the booking button: the section's label, else the page-wide one. */
+    bookingLabel?: string;
     phone?: { label: string; href: string };
     website?: string;
     directions?: string;
@@ -224,6 +252,17 @@ export function buildBusinessPage(input: {
   const phone = formatPhone(business.phone);
   const website = safeUrl(business.website);
   const bookingUrl = safeUrl(business.bookingUrl);
+  const bookingLabel = clean(sectionCopy?.primaryActionLabel) || clean(copy.bookLabel);
+  // The website button is left out when it would open the same page as the booking button.
+  const sameLink = (a?: string, b?: string) => Boolean(a && b && a.replace(/\/+$/, '') === b.replace(/\/+$/, ''));
+  const websiteButton = sameLink(website, bookingUrl) && bookingLabel ? undefined : website;
+
+  const quickFactSet = new Set((business.quickFacts ?? []).filter(Boolean));
+  const quickFacts = QUICK_FACT_KEYS.filter((key) => quickFactSet.has(key))
+    .map((key) => clean(copy.quickFactLabels?.[key]))
+    .filter(Boolean);
+  const bookingStyle = clean(copy.bookingStyleLabels?.[business.bookingStyle as BookingStyleKey]);
+  const ownerIdentity = [...new Set((business.ownerIdentity ?? []).map(clean).filter(Boolean))];
 
   // Nearest first.
   const nearbyCards = nearby
@@ -289,12 +328,15 @@ export function buildBusinessPage(input: {
     mentions: (business.mentions ?? []).map(clean).filter(Boolean),
     offerings: toFacts(business.offerings),
     goodToKnow: toFacts(business.goodToKnow),
+    quickFacts,
+    bookingStyle,
+    ownerIdentity,
     photos,
     status,
     hoursHeading,
     todayHours,
     hoursNote: clean(business.hoursNote),
-    actions: { bookingUrl, phone, website, directions },
+    actions: { bookingUrl, bookingLabel: bookingLabel || undefined, phone, website: websiteButton, directions },
     miniMap,
     address,
     nearby: nearbyCards,

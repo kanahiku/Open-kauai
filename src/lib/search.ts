@@ -1,7 +1,8 @@
 /**
  * Search over listings and towns. Matching ignores case, accents and the ʻokina, so "kapaa" finds
  * "Kapaʻa" and "poipu" finds "Poʻipū". Every word typed must match the start of a word in the
- * listing's name, kind, town, category or "known for" line. Name matches rank first.
+ * listing's name, kind, town, category, section or "known for" line (plurals match too). Filler
+ * words such as "in", "near me" and "kauai" are ignored. Name matches rank first.
  */
 import { getSanityClient } from '~/lib/sanity/client';
 import { SEARCH_INDEX_QUERY, SEARCH_PAGE_QUERY } from '~/lib/sanity/queries';
@@ -76,23 +77,57 @@ const tokens = (value: string) =>
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
+/** Filler a visitor types in a sentence ("kayak in Hanalei", "breakfast near me"). It never has to match. */
+const FILLER = new Set([
+  'a',
+  'an',
+  'and',
+  'at',
+  'around',
+  'best',
+  'by',
+  'for',
+  'good',
+  'in',
+  'near',
+  'nearby',
+  'me',
+  'my',
+  'of',
+  'on',
+  'the',
+  'to',
+  'with',
+  'kauai',
+  'hawaii',
+]);
+
 export function queryWords(query: string): string[] {
   return tokens(query.slice(0, 80)).slice(0, 6);
 }
 
-/** Score one field against the words: every word must match the start of one of the field's words. */
-function scoreField(fieldTokens: string[], words: string[]): number | undefined {
-  let total = 0;
-  for (const word of words) {
-    const index = fieldTokens.findIndex((token) => token.startsWith(word));
-    if (index === -1) return undefined;
-    total += index === 0 ? 2 : 1;
-  }
-  return total;
+/** The words a listing has to match. Filler is dropped, unless nothing else is left. */
+function requiredWords(words: string[]): string[] {
+  const kept = words.filter((word) => !FILLER.has(word));
+  return kept.length > 0 ? kept : words;
+}
+
+/** A word matches the start of a field word. "kayaks" and "beaches" also find "kayak" and "beach". */
+function startsLike(token: string, word: string): boolean {
+  if (token.startsWith(word)) return true;
+  if (word.length > 3 && word.endsWith('s') && token.startsWith(word.slice(0, -1))) return true;
+  return word.length > 4 && word.endsWith('es') && token.startsWith(word.slice(0, -2));
+}
+
+/** Score one word against a field: 2 when it starts the field, 1 when it starts a later word. */
+function scoreWord(fieldTokens: string[], word: string): number {
+  const index = fieldTokens.findIndex((token) => startsLike(token, word));
+  if (index === -1) return 0;
+  return index === 0 ? 2 : 1;
 }
 
 export function search(index: SearchIndex, query: string, now: Date, limit = 48): SearchResults {
-  const words = queryWords(query);
+  const words = requiredWords(queryWords(query));
   if (words.length === 0) return { query, places: [], businesses: [], total: 0 };
 
   const scored: { business: IndexBusiness; score: number }[] = [];
@@ -102,7 +137,8 @@ export function search(index: SearchIndex, query: string, now: Date, limit = 48)
       name: tokens(business.name),
       kind: tokens(business.kind ?? ''),
       area: tokens(business.area ?? ''),
-      category: tokens(business.categoryTitle ?? ''),
+      // The section name counts too, so "dining" or "shopping" finds the whole section.
+      category: tokens(`${business.categoryTitle ?? ''} ${business.section ?? ''}`),
       knownFor: tokens(business.knownFor ?? ''),
     };
     // A word may match in a different field from the others ("kayak hanalei").
@@ -110,19 +146,20 @@ export function search(index: SearchIndex, query: string, now: Date, limit = 48)
     let matchedAll = true;
     let inName = 0;
     for (const word of words) {
+      const nameScore = scoreWord(fields.name, word);
       const best = Math.max(
-        (scoreField(fields.name, [word]) ?? 0) * 6,
-        (scoreField(fields.kind, [word]) ?? 0) * 3,
-        (scoreField(fields.area, [word]) ?? 0) * 2,
-        (scoreField(fields.category, [word]) ?? 0) * 2,
-        scoreField(fields.knownFor, [word]) ?? 0
+        nameScore * 6,
+        scoreWord(fields.kind, word) * 3,
+        scoreWord(fields.area, word) * 2,
+        scoreWord(fields.category, word) * 2,
+        scoreWord(fields.knownFor, word)
       );
       if (best === 0) {
         matchedAll = false;
         break;
       }
       score += best;
-      if (scoreField(fields.name, [word])) inName += 1;
+      if (nameScore) inName += 1;
     }
     if (!matchedAll) continue;
     if (inName === words.length) score += 10;
@@ -136,7 +173,7 @@ export function search(index: SearchIndex, query: string, now: Date, limit = 48)
 
   const places: PlaceResult[] = index.places
     .filter((place): place is IndexPlace & { title: string; slug: string } => Boolean(place.title && place.slug))
-    .filter((place) => (place.count ?? 0) > 0 && scoreField(tokens(place.title), words) !== undefined)
+    .filter((place) => (place.count ?? 0) > 0 && words.some((word) => scoreWord(tokens(place.title), word) > 0))
     .sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || a.title.localeCompare(b.title))
     .slice(0, 5)
     .map((place) => ({
@@ -163,24 +200,38 @@ export function businessLine(business: IndexBusiness): string {
 
 // ---------- loading ----------
 const TTL_MS = 60_000;
-let cached: { at: number; value: Promise<SearchIndex> } | undefined;
 
-/** The index is small (hundreds of listings), so it is cached briefly per server instance. */
-export function getSearchIndex(): Promise<SearchIndex> {
-  const fetchIndex = () => getSanityClient().fetch<SearchIndex>(SEARCH_INDEX_QUERY);
-  if (import.meta.env.DEV) return fetchIndex();
-  const now = Date.now();
-  if (!cached || now - cached.at > TTL_MS) {
-    const value = fetchIndex();
-    cached = { at: now, value };
-    value.catch(() => {
-      if (cached?.value === value) cached = undefined;
-    });
-  }
-  return cached.value;
+/**
+ * Loads once per server instance and reuses the result for `TTL_MS`. Requests that arrive while a
+ * load is running share it. If a refresh fails, the last good result is served, so a slow or failed
+ * Sanity call never turns into a failed search. Not cached in dev.
+ */
+function memoize<T>(load: () => Promise<T>): () => Promise<T> {
+  let last: { at: number; value: T } | undefined;
+  let pending: Promise<T> | undefined;
+  return () => {
+    if (import.meta.env.DEV) return load();
+    if (last && Date.now() - last.at < TTL_MS) return Promise.resolve(last.value);
+    pending ??= load()
+      .then((value) => {
+        last = { at: Date.now(), value };
+        return value;
+      })
+      .catch((error) => {
+        if (last) return last.value;
+        throw error;
+      })
+      .finally(() => {
+        pending = undefined;
+      });
+    return pending;
+  };
 }
 
-export async function loadSearchCopy(): Promise<SearchCopy> {
+/** The index is small (hundreds of listings), so it is kept in memory per server instance. */
+export const getSearchIndex = memoize(() => getSanityClient().fetch<SearchIndex>(SEARCH_INDEX_QUERY));
+
+export const loadSearchCopy = memoize(async (): Promise<SearchCopy> => {
   const copy = await getSanityClient().fetch<SearchCopy | null>(SEARCH_PAGE_QUERY);
   if (!copy?.title) {
     throw new Error(
@@ -188,4 +239,4 @@ export async function loadSearchCopy(): Promise<SearchCopy> {
     );
   }
   return copy;
-}
+});

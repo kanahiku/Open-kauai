@@ -1,5 +1,5 @@
 /**
- * Seed the copy for the section pages (/activities/, /dining/, /stay/), the business page,
+ * Seed the copy for the section pages (/activities/, /dining/, /stay/, /shopping/, /services/), the business page,
  * and the shared listing labels on Site settings.
  *
  *   npm run seed:directory            create what is missing, never overwrite edits
@@ -25,6 +25,7 @@ const shared = {
   clearAllLabel: 'Clear all',
   openNowLabel: 'Open now',
   locallyOwnedLabel: 'Locally owned',
+  typeTitle: 'Type',
   areaTitle: 'Area',
   priceTitle: 'Price',
   showMoreLabel: 'Show more',
@@ -50,7 +51,7 @@ const sections = [
     breadcrumbLabel: 'Dining',
     title: 'Where to eat on Kauaʻi',
     offeringsTitle: 'On the menu',
-    primaryActionLabel: 'View menu',
+    primaryActionLabel: 'Reserve or view menu',
   },
   {
     section: 'stay',
@@ -60,6 +61,24 @@ const sections = [
     title: 'Places to stay on Kauaʻi',
     offeringsTitle: 'The rooms',
     primaryActionLabel: 'Book a stay',
+  },
+  {
+    section: 'shopping',
+    seoTitle: 'Where to shop on Kauaʻi',
+    seoDescription: 'Shops, boutiques, shopping centers and local makers on Kauaʻi, with who is open right now.',
+    breadcrumbLabel: 'Shopping',
+    title: 'Where to shop on Kauaʻi',
+    offeringsTitle: 'What they sell',
+    primaryActionLabel: 'Shop online',
+  },
+  {
+    section: 'services',
+    seoTitle: 'Services on Kauaʻi',
+    seoDescription: 'Getting around, weddings, wellness and other local services on Kauaʻi.',
+    breadcrumbLabel: 'Services',
+    title: 'Local services on Kauaʻi',
+    offeringsTitle: 'What they offer',
+    primaryActionLabel: 'Book now',
   },
 ].map((entry) => ({ _id: `sectionPage-${entry.section}`, _type: 'sectionPage', ...shared, ...entry }));
 
@@ -82,6 +101,23 @@ const businessPage = {
   directionsLabel: 'Get directions',
   nearbyTitle: 'Nearby in {area}',
   nearbyFallbackTitle: 'Nearby',
+  bookLabel: 'Book now',
+  quickFactsTitle: 'Quick facts',
+  bookingStyleTitle: 'How to visit',
+  ownerIdentityTitle: 'Owned by',
+  quickFactLabels: {
+    goodForKids: 'Good for kids',
+    rainyDay: 'Good on a rainy day',
+    wheelchairAccessible: 'Wheelchair accessible',
+    dogFriendly: 'Dog friendly',
+    openWeekends: 'Open weekends',
+    openEvenings: 'Open evenings',
+  },
+  bookingStyleLabels: {
+    walkIn: 'Walk-ins welcome',
+    reservations: 'Reservations recommended',
+    bookAhead: 'Book ahead',
+  },
 };
 
 const listingLabels = {
@@ -94,7 +130,13 @@ const listingLabels = {
 const docs = [...sections, businessPage];
 for (const doc of docs) {
   if (FORCE) await client.createOrReplace(doc);
-  else await client.createIfNotExists(doc);
+  else {
+    await client.createIfNotExists(doc);
+    // Documents made by an earlier version of this script get the newer fields too (never overwriting edits).
+    const { _id, ...fields } = doc;
+    delete fields._type;
+    await client.patch(_id).setIfMissing(fields).commit();
+  }
   console.log(`${FORCE ? 'Replaced' : 'Ensured'} document "${doc._id}".`);
 }
 

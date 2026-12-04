@@ -5,6 +5,8 @@ const sectionOptions = {
     { title: 'Activities', value: 'activities' },
     { title: 'Dining', value: 'dining' },
     { title: 'Stay', value: 'stay' },
+    { title: 'Shopping', value: 'shopping' },
+    { title: 'Services', value: 'services' },
   ],
   layout: 'radio' as const,
 };
@@ -61,8 +63,9 @@ export const homePage = defineType({
       title: 'Sections',
       type: 'array',
       group: 'sections',
-      description: 'One entry each for Activities, Dining and Stay, in the order they should appear.',
-      validation: (Rule) => Rule.required().min(1).max(3),
+      description:
+        'One entry each for Activities, Dining, Stay, Shopping and Services, in the order they should appear.',
+      validation: (Rule) => Rule.required().min(1).max(5),
       of: [
         defineArrayMember({
           type: 'object',

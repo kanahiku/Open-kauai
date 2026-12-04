@@ -4,7 +4,7 @@ const text = (name: string, title: string, group: string, description?: string) 
   defineField({ name, title, type: 'string', group, description });
 
 /**
- * Copy for one browse page (/activities/, /dining/, /stay/) and for the matching variant of the
+ * Copy for one browse page (/activities/, /dining/, /stay/, /shopping/, /services/) and for the matching variant of the
  * business page. One document per section, with the ID `sectionPage-<section>`.
  * Listings, areas and prices come from the `business` documents, never from here.
  */
@@ -28,6 +28,8 @@ export const sectionPage = defineType({
           { title: 'Activities', value: 'activities' },
           { title: 'Dining', value: 'dining' },
           { title: 'Stay', value: 'stay' },
+          { title: 'Shopping', value: 'shopping' },
+          { title: 'Services', value: 'services' },
         ],
         layout: 'radio',
       },
@@ -57,6 +59,7 @@ export const sectionPage = defineType({
     text('clearAllLabel', 'Clear all', 'filters'),
     text('openNowLabel', 'Open now toggle', 'filters'),
     text('locallyOwnedLabel', 'Locally owned toggle', 'filters'),
+    text('typeTitle', 'Type group heading', 'filters'),
     text('areaTitle', 'Area group heading', 'filters'),
     text('priceTitle', 'Price group heading', 'filters'),
     text('showMoreLabel', 'Show more button', 'filters'),
@@ -64,7 +67,12 @@ export const sectionPage = defineType({
     defineField({ name: 'emptyBody', title: 'No results: text', type: 'text', rows: 2, group: 'filters' }),
 
     text('offeringsTitle', 'Offerings heading', 'business', 'e.g. "What they offer", "On the menu", "The rooms".'),
-    text('primaryActionLabel', 'Primary button', 'business', 'Shown only when the business has a booking link.'),
+    text(
+      'primaryActionLabel',
+      'Primary button',
+      'business',
+      'Shown when the business has a booking link. Falls back to the "Book button" on Business page copy.'
+    ),
   ],
   preview: { select: { title: 'title', subtitle: 'section' } },
 });

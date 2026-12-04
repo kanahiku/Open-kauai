@@ -70,6 +70,8 @@ export interface MapItem {
   href: string;
   /** Category id. */
   c: string;
+  /** Section key (dining, stay, ...), which sets the pin colour. */
+  s: string;
   /** Area id, or empty. */
   a: string;
   /** Price level, or empty. */
@@ -102,7 +104,7 @@ export interface MapPageContent {
   regions: { text: string; x: number; y: number }[];
 }
 
-const SECTION_ORDER = ['dining', 'stay', 'activities', 'more'];
+const SECTION_ORDER = ['dining', 'stay', 'activities', 'shopping', 'services', 'more'];
 const sectionRank = (section?: string | null) => {
   const index = SECTION_ORDER.indexOf(section ?? 'more');
   return index === -1 ? SECTION_ORDER.length : index;
@@ -144,6 +146,7 @@ export function buildMapPage(copy: MapPageCopy, businesses: RawBusiness[], now: 
       name: business.name,
       href: `/business/${business.slug}/`,
       c: business.categoryId ?? '',
+      s: business.section ?? '',
       a: business.areaId ?? '',
       p: price,
       knownFor: business.knownFor ?? '',

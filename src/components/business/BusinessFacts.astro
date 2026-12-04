@@ -1,0 +1,55 @@
+---
+/**
+ * Quick facts (kids, rainy day, accessibility, ...), how to visit (walk in or book ahead) and owner
+ * badges. Each block is hidden when the listing has nothing for it. Labels come from the
+ * `businessPage` copy in Sanity.
+ */
+import type { BusinessPageContent } from '~/lib/business-page';
+
+interface Props {
+  page: BusinessPageContent;
+}
+
+const { page } = Astro.props;
+const { copy, quickFacts, bookingStyle, ownerIdentity } = page;
+
+const eyebrow = 'font-display text-[13px] leading-4 tracking-[1.6px] uppercase text-teal';
+const pill = 'rounded-pill px-3 py-[5px] font-sans text-[13px] leading-[18px] font-semibold';
+---
+
+{
+  quickFacts.length > 0 && (
+    <section class="flex flex-col gap-3" aria-label={copy.quickFactsTitle}>
+      {copy.quickFactsTitle && <h2 class={eyebrow}>{copy.quickFactsTitle}</h2>}
+      <ul class="flex flex-wrap gap-2">
+        {quickFacts.map((fact) => (
+          <li class={`${pill} border border-line bg-white text-teal-deep`}>{fact}</li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+{
+  bookingStyle && (
+    <section class="flex flex-col gap-3" aria-label={copy.bookingStyleTitle}>
+      {copy.bookingStyleTitle && <h2 class={eyebrow}>{copy.bookingStyleTitle}</h2>}
+      <p>
+        <span class={`${pill} inline-block bg-tint text-teal-deep`}>{bookingStyle}</span>
+      </p>
+    </section>
+  )
+}
+
+{
+  ownerIdentity.length > 0 && (
+    <section class="flex flex-col gap-3" aria-label={copy.ownerIdentityTitle}>
+      {copy.ownerIdentityTitle && <h2 class={eyebrow}>{copy.ownerIdentityTitle}</h2>}
+      <ul class="flex flex-wrap gap-2">
+        {ownerIdentity.map((identity) => (
+          <li class={`${pill} bg-sand-wash text-leaf`}>{identity}</li>
+        ))}
+      </ul>
+    </section>
+  )
+}
