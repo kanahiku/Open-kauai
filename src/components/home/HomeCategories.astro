@@ -16,7 +16,7 @@ interface Props {
 const { title, tiles } = Astro.props;
 ---
 
-<section class="relative overflow-hidden bg-teal-deep px-5 py-[120px] text-sea lg:px-[120px]">
+<section class="relative overflow-hidden bg-teal-deep px-5 py-10 text-sea lg:py-[120px] lg:px-[120px]">
   <img
     src={assetUrl(kapaBand)}
     alt=""
@@ -30,17 +30,20 @@ const { title, tiles } = Astro.props;
     class="pointer-events-none absolute inset-x-0 bottom-0 h-9 w-full object-cover opacity-30 mix-blend-overlay"
   />
 
-  <div class="relative mx-auto flex max-w-[1200px] flex-col gap-7">
-    {title && <h2 class="font-display text-[34px] leading-10 tracking-[-0.3px]">{title}</h2>}
+  <div class="relative mx-auto flex max-w-[1200px] flex-col gap-5 lg:gap-7">
+    {title && <h2 class="type-h2 font-display">{title}</h2>}
 
-    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4">
       {
         tiles.map((tile, index) => (
           <a
             href={tile.href}
             class:list={[
-              'group relative flex h-[300px] flex-col justify-end overflow-hidden rounded-lg p-7 text-white',
+              'group relative flex flex-col justify-end overflow-hidden rounded-lg p-4 text-white md:h-[300px] md:p-7',
+              index === 0 ? 'h-[220px]' : 'h-[190px]',
               // Same proportions as the original three tiles (2 : 1 : 1); later tiles run two wide.
+              // On a phone the first tile runs the full width and the rest sit two to a row.
+              index === 0 && 'col-span-2 md:col-span-1',
               index === 1 || index === 2 ? 'lg:col-span-1' : 'lg:col-span-2',
             ]}
           >
@@ -53,13 +56,15 @@ const { title, tiles } = Astro.props;
               />
             )}
             <span class="absolute inset-0 bg-gradient-to-b from-scrim/0 to-scrim/75" aria-hidden="true" />
-            <span class="relative flex items-end justify-between gap-4">
+            <span class="relative flex items-end justify-between gap-2 md:gap-4">
               <span class="flex flex-col gap-1">
                 {tile.count && <span class="font-sans text-xs leading-4">{tile.count}</span>}
-                <span class="font-display text-[34px] leading-10 tracking-[-0.3px]">{tile.title}</span>
+                <span class="font-display text-[22px] leading-7 md:text-[34px] md:leading-10 md:tracking-[-0.3px]">
+                  {tile.title}
+                </span>
               </span>
-              <span class="flex shrink-0 rounded-pill bg-white p-3">
-                <img src={assetUrl(arrowRight)} alt="" class="size-5" />
+              <span class="flex shrink-0 rounded-pill bg-white p-2 md:p-3">
+                <img src={assetUrl(arrowRight)} alt="" class="size-4 md:size-5" />
               </span>
             </span>
           </a>

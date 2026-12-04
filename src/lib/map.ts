@@ -32,19 +32,27 @@ const ART = {
   land: { x: 39, y: 81, width: 788, height: 564 },
 } as const;
 
-/** A frame whose coastline fills `land`, with the island art scaled and shifted to match. */
-function frameFor(width: number, height: number, land: Box): Frame {
-  const sx = land.width / ART.land.width;
-  const sy = land.height / ART.land.height;
+/**
+ * A frame whose coastline fits inside `box`. The art is scaled by one factor on both axes, so its
+ * proportions never change. A box with a different aspect ratio gets the coastline centred in it.
+ */
+function frameFor(width: number, height: number, box: Box): Frame {
+  const scale = Math.min(box.width / ART.land.width, box.height / ART.land.height);
+  const land: Box = {
+    width: ART.land.width * scale,
+    height: ART.land.height * scale,
+    x: box.x + (box.width - ART.land.width * scale) / 2,
+    y: box.y + (box.height - ART.land.height * scale) / 2,
+  };
   return {
     width,
     height,
     land,
     island: {
-      x: land.x - ART.land.x * sx,
-      y: land.y - ART.land.y * sy,
-      width: ART.width * sx,
-      height: ART.height * sy,
+      x: land.x - ART.land.x * scale,
+      y: land.y - ART.land.y * scale,
+      width: ART.width * scale,
+      height: ART.height * scale,
     },
   };
 }

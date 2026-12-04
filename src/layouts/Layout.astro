@@ -57,7 +57,27 @@ const fonts = brandFontConfig();
 
     <Intersect />
 
-    <!-- Chatbot widget -->
+    <!-- Chatbot widget. Its launcher is a closed shadow tree, so the size override has to be
+         injected when that tree is created. The chat panel itself is left alone. -->
+    <script is:inline>
+      (function () {
+        const original = Element.prototype.attachShadow;
+        Element.prototype.attachShadow = function (init) {
+          const openIt = this.tagName === 'MASSIC-WIDGET' && init && init.mode === 'closed';
+          const root = original.call(this, openIt ? Object.assign({}, init, { mode: 'open' }) : init);
+          if (this.tagName === 'MASSIC-WIDGET') {
+            const style = document.createElement('style');
+            style.textContent =
+              '.launcher{height:40px !important;min-width:40px !important;font-size:12px !important;gap:6px !important}' +
+              '.launcher[data-style=pill]{padding:0 12px 0 10px !important}' +
+              '.launcher svg,.launcher img{width:18px !important;height:18px !important}' +
+              '@media (max-width:640px){.launcher{height:36px !important;font-size:11px !important}.launcher[data-style=pill]{padding:0 10px 0 8px !important}.launcher svg,.launcher img{width:16px !important;height:16px !important}}';
+            root.append(style);
+          }
+          return root;
+        };
+      })();
+    </script>
     <script
       is:inline
       async

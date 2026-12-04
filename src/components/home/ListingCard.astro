@@ -33,10 +33,10 @@ const ownershipLabel = item.ownership === 'local' ? labels.ownedLabel : labels.f
   class:list={[
     'group flex flex-col gap-3 overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-card focus-visible:ring-2 focus-visible:ring-sky focus-visible:outline-none',
     'h-full',
-    fluid ? 'w-full' : 'w-[282px]',
+    fluid ? 'w-full' : 'w-full sm:w-[282px]',
   ]}
 >
-  <span class="relative block h-[286px] shrink-0 overflow-hidden bg-teal-wash">
+  <span class="relative block h-[200px] shrink-0 sm:h-[286px] overflow-hidden bg-teal-wash">
     <Image
       src={item.photo || placeholderPhoto}
       alt=""
@@ -62,7 +62,9 @@ const ownershipLabel = item.ownership === 'local' ? labels.ownedLabel : labels.f
   </span>
 
   <span class="flex flex-col gap-1.5 px-2 pb-3">
-    <span class="line-clamp-2 font-display text-[21px] leading-[26px] text-ink">{item.name}</span>
+    <span class="line-clamp-2 font-display text-[19px] leading-6 text-ink lg:text-[21px] lg:leading-[26px]"
+      >{item.name}</span
+    >
     {
       (item.meta || item.price) && (
         <span class="flex items-center gap-1.5 font-sans text-xs leading-4 text-muted">

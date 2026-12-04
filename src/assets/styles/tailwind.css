@@ -73,6 +73,45 @@
   font-weight: 700;
 }
 
+/*
+ * Type and spacing scale shared by every page, so a heading or a section gap is the same size
+ * wherever it appears. Sizes are phone first. Pair with `font-display` and a colour.
+ */
+@utility type-h1 {
+  font-size: 30px;
+  line-height: 36px;
+  letter-spacing: -0.5px;
+  @media (width >= 64rem) {
+    font-size: 52px;
+    line-height: 56px;
+  }
+}
+
+@utility type-h2 {
+  font-size: 22px;
+  line-height: 28px;
+  @media (width >= 64rem) {
+    font-size: 34px;
+    line-height: 40px;
+  }
+}
+
+@utility type-h3 {
+  font-size: 19px;
+  line-height: 24px;
+  @media (width >= 64rem) {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+@utility section-y {
+  padding-block: 2rem;
+  @media (width >= 64rem) {
+    padding-block: 72px;
+  }
+}
+
 @utility font-ui {
   font-family: var(--font-sans);
   font-weight: 400;

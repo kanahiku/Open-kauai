@@ -3,9 +3,7 @@
  * The filter column on a section page. On a phone it stays closed until the Filters button is used.
  */
 import FilterChecks from '~/components/directory/FilterChecks.astro';
-import { assetUrl } from '~/utils/assets';
 import type { FilterOption, SectionCopy } from '~/lib/section-page';
-import slidersIcon from '~/assets/icons/sliders.svg';
 
 interface Props {
   copy: SectionCopy;
@@ -17,21 +15,11 @@ interface Props {
 const { copy, types, areas, hasOwned } = Astro.props;
 ---
 
-<div class="lg:w-[268px] lg:shrink-0">
-  <button
-    type="button"
-    data-filters-toggle
-    aria-expanded="false"
-    class="flex items-center gap-2 rounded-pill border border-line bg-white px-[18px] py-[9px] font-sans text-[13px] leading-[18px] font-semibold text-ink lg:hidden"
-  >
-    <img src={assetUrl(slidersIcon)} alt="" class="size-3.5" />
-    {copy.filtersTitle}
-  </button>
-
+<div class="lg:col-start-1 lg:row-span-2 lg:row-start-1">
   <aside
     data-filters-panel
     aria-label={copy.filtersTitle}
-    class="flex flex-col gap-6 pr-3 max-lg:mt-4 max-lg:[&:not([data-open=true])]:hidden lg:sticky lg:top-6 lg:border-r lg:border-line"
+    class="flex flex-col gap-6 pr-3 max-lg:[&:not([data-open=true])]:hidden lg:sticky lg:top-6 lg:border-r lg:border-line"
   >
     <div class="flex items-center justify-between">
       <h2 class="font-display text-2xl leading-[30px] text-teal-deep">{copy.filtersTitle}</h2>

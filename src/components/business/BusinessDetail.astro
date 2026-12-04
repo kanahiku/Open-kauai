@@ -77,11 +77,11 @@ const button =
 
     <div
       class:list={[
-        'mt-4 grid gap-4 overflow-hidden rounded-card',
+        'mt-3 grid gap-4 overflow-hidden rounded-card lg:mt-4',
         side.length > 0 ? 'lg:h-[444px] lg:grid-cols-2' : 'lg:h-[444px]',
       ]}
     >
-      <div class="relative h-[260px] overflow-hidden bg-teal-wash lg:h-full">
+      <div class="relative h-[210px] overflow-hidden bg-teal-wash lg:h-full">
         <Image
           src={hero?.src ?? placeholderPhoto}
           alt={hero?.alt ?? ''}
@@ -109,8 +109,8 @@ const button =
     </div>
   </div>
 
-  <div class="site-frame grid gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 lg:py-12">
-    <div class="flex min-w-0 flex-col gap-8">
+  <div class="site-frame grid gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 lg:py-12">
+    <div class="flex min-w-0 flex-col gap-6 lg:gap-8">
       <div class="flex flex-col gap-3.5">
         <div class="flex flex-wrap items-center gap-2.5">
           {
@@ -135,9 +135,7 @@ const button =
             )
           }
         </div>
-        <h1
-          class="font-display text-[40px] leading-[46px] tracking-[-0.5px] text-teal-deep lg:text-[52px] lg:leading-[56px]"
-        >
+        <h1 class="font-display text-[28px] leading-[34px] tracking-[-0.3px] text-teal-deep lg:type-h1">
           {page.name}
         </h1>
         {page.meta && <p class="font-sans text-sm leading-5 text-muted">{page.meta}</p>}
@@ -145,9 +143,9 @@ const button =
 
       {
         page.knownFor && (
-          <div class="flex flex-col gap-2.5 rounded-[22px] bg-sand-wash p-6 lg:p-8">
+          <div class="flex flex-col gap-2.5 rounded-[22px] bg-sand-wash p-4 lg:p-8">
             {labels.knownForLabel && <p class={`${eyebrow} text-sand`}>{labels.knownForLabel}</p>}
-            <p class="font-display text-[28px] leading-9 text-teal-deep first-letter:uppercase lg:text-[34px] lg:leading-10">
+            <p class="font-display text-xl leading-[26px] text-teal-deep first-letter:uppercase lg:text-[34px] lg:leading-10">
               {page.knownFor}
             </p>
             {copy.knownForCaption && <p class="font-sans text-xs leading-4 text-muted">{copy.knownForCaption}</p>}
@@ -217,7 +215,7 @@ const button =
     </div>
 
     <aside class="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
-      <div class="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-6 shadow-card">
+      <div class="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-card lg:p-6">
         {
           (page.hoursHeading || page.todayHours) && (
             <div class="flex flex-col gap-1">
@@ -321,7 +319,7 @@ const button =
                   src={assetUrl(island)}
                   alt=""
                   aria-hidden="true"
-                  class="absolute"
+                  class="absolute max-w-none"
                   style={`left:${mapPercent(frameIsland.x, MAP_FRAME.width)};top:${mapPercent(frameIsland.y, MAP_FRAME.height)};width:${mapPercent(frameIsland.width, MAP_FRAME.width)};height:${mapPercent(frameIsland.height, MAP_FRAME.height)};`}
                 />
                 <img
@@ -349,9 +347,9 @@ const button =
   {
     page.nearby.length > 0 && (
       <section class="bg-tint" aria-label={page.nearbyTitle}>
-        <div class="site-frame flex flex-col gap-6 py-12">
-          {page.nearbyTitle && <h2 class="font-display text-[28px] leading-9 text-teal-deep">{page.nearbyTitle}</h2>}
-          <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="site-frame flex flex-col gap-4 py-8 lg:gap-6 lg:py-12">
+          {page.nearbyTitle && <h2 class="type-h2 font-display text-teal-deep">{page.nearbyTitle}</h2>}
+          <ul class="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {page.nearby.map((item) => (
               <li>
                 <ListingCard item={item} labels={labels} fluid />

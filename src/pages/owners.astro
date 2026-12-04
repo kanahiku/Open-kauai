@@ -17,7 +17,7 @@ const page = await loadOwnersPage();
 <PageLayout metadata={{ title: page.seo.title, description: page.seo.description }}>
   <PageHero eyebrow={page.eyebrow} title={page.title} lede={page.lede} />
 
-  <section class="site-frame py-12 lg:py-[72px]">
+  <section class="site-frame section-y">
     {
       page.stories.length > 0 ? (
         <ul class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -55,8 +55,8 @@ const page = await loadOwnersPage();
           ))}
         </ul>
       ) : (
-        <div class="mx-auto flex max-w-[560px] flex-col items-center gap-2 py-12 text-center">
-          {page.emptyTitle && <h2 class="font-display text-[28px] leading-10 text-teal-deep">{page.emptyTitle}</h2>}
+        <div class="mx-auto flex max-w-[560px] flex-col items-center gap-2 py-8 text-center lg:py-12">
+          {page.emptyTitle && <h2 class="type-h2 font-display text-teal-deep">{page.emptyTitle}</h2>}
           {page.emptyBody && <p class="font-serif text-lg leading-7 text-muted">{page.emptyBody}</p>}
         </div>
       )

@@ -28,10 +28,10 @@ const hasAside = Astro.slots.has('aside');
     aria-hidden="true"
     class="pointer-events-none absolute top-0 left-0 -z-10 hidden h-[36px] w-[1440px] max-w-none origin-top-left translate-x-[36px] rotate-90 opacity-30 mix-blend-overlay lg:block"
   />
-  <div class:list={['site-frame flex flex-col gap-10 py-14 lg:py-[72px]', hasAside && 'lg:flex-row lg:items-center']}>
+  <div class:list={['site-frame section-y flex flex-col gap-6 lg:gap-10', hasAside && 'lg:flex-row lg:items-center']}>
     <div class="flex max-w-[680px] flex-col gap-3">
       {eyebrow && <p class="font-display text-[13px] leading-4 tracking-[1.6px] text-sand uppercase">{eyebrow}</p>}
-      <h1 class="font-display text-[38px] leading-[44px] tracking-[-0.5px] lg:text-[52px] lg:leading-[56px]">
+      <h1 class="type-h1 font-display">
         {title}
       </h1>
       {lede && <p class="font-serif text-lg leading-[28px] lg:text-[20px] lg:leading-[30px]">{lede}</p>}

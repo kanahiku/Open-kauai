@@ -14,7 +14,7 @@ const { copy } = page;
 <PageLayout metadata={{ title: page.seo.title, description: page.seo.description }}>
   <PageHero eyebrow={copy.indexEyebrow} title={copy.indexTitle ?? ''} lede={copy.indexLede} />
 
-  <section class="site-frame py-12 lg:py-[72px]">
+  <section class="site-frame section-y">
     <ul class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
       {
         page.regions.map((region) => (
@@ -23,7 +23,7 @@ const { copy } = page;
               href={region.href}
               class="flex h-full flex-col gap-3 rounded-card border border-line bg-white p-6 shadow-card transition-colors hover:border-teal"
             >
-              <h2 class="font-display text-[26px] leading-8 text-teal-deep">{region.title}</h2>
+              <h2 class="type-h3 font-display text-teal-deep">{region.title}</h2>
               {region.tagline && <p class="font-serif text-[17px] leading-[26px] text-ink">{region.tagline}</p>}
               <p class="mt-auto pt-2 font-sans text-xs leading-4 text-muted">
                 {[

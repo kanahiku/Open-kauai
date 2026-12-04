@@ -22,6 +22,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { getWriteClient } from './lib/sanity-target.mjs';
+import { REMOVED, checkRow } from './lib/sheet-overrides.mjs';
 import { SECTIONS, compact, fold, mapRow, readSheet, slugify } from './lib/sheet-model.mjs';
 
 // ---------- arguments ----------
@@ -50,7 +51,13 @@ const countBy = (items, key) => items.reduce((acc, item) => ((acc[key(item)] = (
 const log = (...parts) => console.log(...parts);
 
 // ---------- 1. read the sheet ----------
-const { rows } = await readSheet(file);
+const { rows: allRows } = await readSheet(file);
+// Closed for good (scripts/lib/sheet-overrides.mjs): not imported, so a re-run removes them from Sanity.
+const rows = allRows.filter((row) => {
+  if (!REMOVED.has(row.__row)) return true;
+  checkRow(row, REMOVED.get(row.__row));
+  return false;
+});
 const records = rows.map(mapRow);
 const invalid = records.filter((r) => !r.name || !SECTIONS.includes(r.section) || !r.type || !r.sourceId);
 if (invalid.length) {

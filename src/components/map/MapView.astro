@@ -29,12 +29,12 @@ interface Props {
 
 const { page } = Astro.props;
 const { copy, items, types, areas, prices, regions, hasLocallyOwned } = page;
-const { width, height, island: islandBox } = MAP_VIEW_FRAME;
+const { width, height, island: islandBox, land } = MAP_VIEW_FRAME;
 
 const [rowPlaceholder, popoverPlaceholder, cardPlaceholder] = await Promise.all([
   getImage({ src: placeholderPhoto, width: 296, height: 256, format: 'jpg' }),
   getImage({ src: placeholderPhoto, width: 552, height: 240, format: 'jpg' }),
-  getImage({ src: placeholderPhoto, width: 600, height: 240, format: 'jpg' }),
+  getImage({ src: placeholderPhoto, width: 240, height: 256, format: 'jpg' }),
 ]);
 
 const filters = [
@@ -45,7 +45,7 @@ const filters = [
 
 const config = {
   items,
-  frame: { width, height },
+  frame: { width, height, land },
   filters: Object.fromEntries(filters.map((filter) => [filter.key, filter.options])),
   copy: {
     resultsTemplate: copy.resultsTemplate ?? '',
@@ -84,7 +84,7 @@ const showToggle = Boolean(copy.listToggleHref && copy.listToggleLabel && copy.m
   <script type="application/json" data-map-config set:html={configJson} is:inline />
 
   <div
-    class="flex flex-col gap-3 border-y border-line bg-white px-4 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:px-8 lg:py-[22px]"
+    class="flex flex-col gap-2.5 border-y border-line bg-white px-4 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:px-8 lg:py-[22px]"
   >
     <div class="flex shrink-0 flex-col">
       {eyebrow && <p class="font-display text-[13px] leading-4 tracking-[1.6px] text-teal uppercase">{eyebrow}</p>}
@@ -196,7 +196,11 @@ const showToggle = Boolean(copy.listToggleHref && copy.listToggleLabel && copy.m
     </section>
 
     <div data-viewport class="relative min-w-0 flex-1 touch-none overflow-hidden bg-sea select-none">
-      <div data-layer class="absolute top-0 left-0 origin-top-left" style={`width:${width}px;height:${height}px;`}>
+      <div
+        data-layer
+        class="absolute top-0 left-0 origin-top-left max-lg:[--pin:0.65]"
+        style={`width:${width}px;height:${height}px;`}
+      >
         <img
           src={assetUrl(island)}
           alt=""
@@ -207,9 +211,13 @@ const showToggle = Boolean(copy.listToggleHref && copy.listToggleLabel && copy.m
         />
         {
           regions.map((region) => (
-            <span class="pointer-events-none absolute size-0" style={`left:${region.x}px;top:${region.y}px;`}>
+            <span
+              data-region
+              class="pointer-events-none absolute size-0 max-lg:z-[4]"
+              style={`left:${region.x}px;top:${region.y}px;`}
+            >
               <span
-                class="absolute font-display text-[13px] leading-4 tracking-[1.6px] whitespace-nowrap text-teal-deep uppercase"
+                class="absolute font-display text-[13px] leading-4 tracking-[1.6px] whitespace-nowrap text-teal-deep uppercase max-lg:[text-shadow:0_0_3px_#fff,0_0_3px_#fff,0_0_7px_#fff]"
                 style="transform: translate(-50%, -50%) scale(calc(1 / var(--s, 1)));"
               >
                 {region.text}
@@ -221,7 +229,7 @@ const showToggle = Boolean(copy.listToggleHref && copy.listToggleLabel && copy.m
       </div>
 
       <div
-        class="absolute top-4 right-4 z-10 flex flex-col gap-0.5 rounded-md bg-white p-1 shadow-[0_2px_8px_rgba(0,51,77,0.15)] lg:top-6 lg:right-6"
+        class="absolute top-4 right-4 z-10 flex flex-col gap-0.5 rounded-md bg-white p-1 shadow-[0_2px_8px_rgba(0,51,77,0.15)] max-lg:hidden lg:top-6 lg:right-6"
       >
         <button
           type="button"
@@ -244,10 +252,10 @@ const showToggle = Boolean(copy.listToggleHref && copy.listToggleLabel && copy.m
       <div
         data-popover
         hidden
-        class="absolute top-0 left-0 z-10 w-[300px] flex-col gap-2.5 rounded-lg bg-white p-3 shadow-[0_10px_28px_rgba(0,51,77,0.2)] max-lg:hidden! lg:flex"
+        class="absolute top-0 left-0 z-10 flex w-[260px] flex-col gap-2 rounded-lg bg-white p-3 shadow-[0_10px_28px_rgba(0,51,77,0.2)] lg:w-[300px] lg:gap-2.5"
       >
-        <img data-slot="photo" alt="" class="h-[120px] w-full rounded-md bg-tint object-cover" />
-        <p data-slot="name" class="font-display text-[21px] leading-[26px] text-ink"></p>
+        <img data-slot="photo" alt="" class="h-[120px] w-full rounded-md bg-tint object-cover max-lg:hidden" />
+        <p data-slot="name" class="font-display text-lg leading-6 text-ink lg:text-[21px] lg:leading-[26px]"></p>
         <p data-slot="meta" class="font-sans text-xs leading-4 text-muted"></p>
         <div class="flex flex-wrap gap-2">
           <span class={`flex items-center gap-1.5 ${pill}`}>
@@ -269,19 +277,33 @@ const showToggle = Boolean(copy.listToggleHref && copy.listToggleLabel && copy.m
       </div>
     </div>
 
-    <div class="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex flex-col items-center gap-3 lg:hidden">
-      {
-        copy.listButtonLabel && copy.mapButtonLabel && (
+    <div
+      data-dock
+      class="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex flex-col items-center gap-3 lg:hidden"
+    >
+      <div class="flex w-full justify-end px-4">
+        <div
+          data-zoom-dock
+          class="pointer-events-auto flex items-center rounded-pill bg-white p-0.5 shadow-[0_2px_8px_rgba(0,51,77,0.15)]"
+        >
           <button
             type="button"
-            data-view-toggle
-            class="pointer-events-auto flex items-center gap-2 rounded-pill bg-ink px-[18px] py-3 font-sans text-sm leading-5 font-semibold text-white shadow-[0_8px_24px_rgba(0,51,77,0.2)]"
+            data-zoom="out"
+            aria-label={copy.zoomOutLabel}
+            class="flex rounded-pill p-2.5 active:bg-tint"
           >
-            <img src={assetUrl(listIcon)} alt="" data-view-icon class="size-4 brightness-0 invert" />
-            <span data-view-label>{copy.listButtonLabel}</span>
+            <img src={assetUrl(minus)} alt="" class="size-[18px]" />
           </button>
-        )
-      }
+          <button
+            type="button"
+            data-zoom="in"
+            aria-label={copy.zoomInLabel}
+            class="flex rounded-pill p-2.5 active:bg-tint"
+          >
+            <img src={assetUrl(plus)} alt="" class="size-[18px]" />
+          </button>
+        </div>
+      </div>
       <ul
         data-carousel
         class="pointer-events-auto flex w-full snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -333,21 +355,17 @@ const showToggle = Boolean(copy.listToggleHref && copy.listToggleLabel && copy.m
         type="button"
         data-card
         aria-pressed="false"
-        class="block w-[300px] overflow-hidden rounded-card border border-line bg-white text-left shadow-[0_6px_18px_rgba(0,51,77,0.14)] aria-pressed:border-teal aria-pressed:ring-1 aria-pressed:ring-teal"
+        class="flex h-[112px] w-[300px] overflow-hidden rounded-card border border-line bg-white text-left shadow-[0_6px_18px_rgba(0,51,77,0.14)] aria-pressed:border-teal aria-pressed:ring-1 aria-pressed:ring-teal"
       >
-        <span class="relative block">
-          <img data-slot="photo" alt="" loading="lazy" decoding="async" class="h-[120px] w-full object-cover" />
-          <span
-            class="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-pill bg-white px-2.5 py-[5px] font-sans text-[13px] leading-[18px] font-semibold text-ink"
-          >
-            <img data-slot="dot" alt="" class="size-2" />
-            <span data-slot="status"></span>
+        <img data-slot="photo" alt="" loading="lazy" decoding="async" class="h-full w-[104px] shrink-0 object-cover" />
+        <span class="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3.5 py-2.5">
+          <span data-slot="name" class="truncate font-display text-lg leading-6 text-ink"></span>
+          <span data-slot="meta" class="truncate font-sans text-xs leading-4 text-muted"></span>
+          <span class="flex items-center gap-1.5 font-sans text-xs leading-4 font-semibold text-ink">
+            <img data-slot="dot" alt="" class="size-2 shrink-0" />
+            <span data-slot="status" class="truncate"></span>
           </span>
-        </span>
-        <span class="flex flex-col gap-1 px-3.5 pt-3 pb-3.5">
-          <span data-slot="name" class="font-display text-[21px] leading-[26px] text-ink"></span>
-          <span data-slot="meta" class="font-sans text-xs leading-4 text-muted"></span>
-          <span data-slot="known-text" class="font-serif text-[17px] leading-[26px] text-ink italic"></span>
+          <span data-slot="known-text" class="truncate font-serif text-[15px] leading-5 text-muted italic"></span>
         </span>
       </button>
     </li>
@@ -359,7 +377,12 @@ const showToggle = Boolean(copy.listToggleHref && copy.listToggleLabel && copy.m
       data-pin
       class="absolute size-0 p-0 focus-visible:[&>img]:rounded-full focus-visible:[&>img]:outline-2 focus-visible:[&>img]:outline-sky"
     >
-      <img alt="" draggable="false" class="absolute max-w-none" style="transform: scale(calc(1 / var(--s, 1)));" />
+      <img
+        alt=""
+        draggable="false"
+        class="absolute max-w-none"
+        style="transform: scale(calc(var(--pin, 1) / var(--s, 1)));"
+      />
     </button>
   </template>
 </div>

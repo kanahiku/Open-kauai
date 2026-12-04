@@ -14,7 +14,7 @@ type Kind = 'row' | 'popover' | 'card';
 
 interface Config {
   items: MapItem[];
-  frame: { width: number; height: number };
+  frame: { width: number; height: number; land: { x: number; y: number; width: number; height: number } };
   filters: Partial<Record<FilterKey, FilterOption[]>>;
   copy: {
     resultsTemplate: string;
@@ -36,8 +36,12 @@ interface Config {
 const DRAG_THRESHOLD = 4;
 const MAX_ZOOM = 10;
 const ZOOM_STEP = 1.5;
+/** On a phone the island is kept this far (px) from the edges of the map area. */
+const EDGE = 16;
+/** A fingertip is bigger than a dot: a tap on a phone picks the closest dot within this many px. */
+const TAP_REACH = 24;
 const CAROUSEL_LIMIT = 60;
-const PHOTO_SIZE: Record<Kind, [number, number]> = { row: [296, 256], popover: [552, 240], card: [600, 240] };
+const PHOTO_SIZE: Record<Kind, [number, number]> = { row: [296, 256], popover: [552, 240], card: [240, 256] };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -136,23 +140,89 @@ export function initMapExplorer(root: HTMLElement): void {
     items.filter(matches).sort((a, b) => Number(b.open) - Number(a.open) || a.name.localeCompare(b.name));
 
   // ---------- map transform ----------
-  const dock = viewToggle?.parentElement ?? null;
+  const isSmall = () => window.matchMedia('(max-width: 1023px)').matches;
+  const dock = find<HTMLElement>('[data-dock]');
+  const dockZoom = find<HTMLElement>('[data-zoom-dock]');
 
   /** On small screens the card row covers the bottom of the map. Keep the island above it. */
   function reservedBottom(): number {
-    if (!dock || state.view !== 'map' || dock.offsetParent === null) return 0;
-    return dock.offsetHeight + 8;
+    if (!viewport || !dock || state.view !== 'map' || dock.offsetParent === null) return 0;
+    return Math.max(0, viewport.getBoundingClientRect().bottom - dock.getBoundingClientRect().top) + 8;
+  }
+
+  /** Region names are drawn at a fixed screen size, so their size is measured once and kept here. */
+  let regionLabels: { x: number; y: number; w: number; h: number }[] = [];
+
+  function measureRegionLabels() {
+    if (!layer) return;
+    regionLabels = Array.from(layer.querySelectorAll<HTMLElement>('[data-region]')).flatMap((marker) => {
+      const text = marker.firstElementChild as HTMLElement | null;
+      if (!text) return [];
+      return [
+        {
+          x: parseFloat(marker.style.left),
+          y: parseFloat(marker.style.top),
+          w: text.offsetWidth,
+          h: text.offsetHeight,
+        },
+      ];
+    });
+  }
+
+  /**
+   * The part of the map that has to stay on screen at scale `s`, in pixels from the layer's corner.
+   * Desktop keeps the whole canvas. On a phone it is the island and its region names, made symmetric
+   * around the island so that centring the box centres the island itself.
+   */
+  function extentAt(s: number) {
+    if (!isSmall()) return { minX: 0, minY: 0, maxX: frame.width * s, maxY: frame.height * s, edge: 0 };
+    const { land } = frame;
+    let minX = land.x * s;
+    let maxX = (land.x + land.width) * s;
+    let minY = land.y * s;
+    let maxY = (land.y + land.height) * s;
+    for (const label of regionLabels) {
+      minX = Math.min(minX, label.x * s - label.w / 2);
+      maxX = Math.max(maxX, label.x * s + label.w / 2);
+      minY = Math.min(minY, label.y * s - label.h / 2);
+      maxY = Math.max(maxY, label.y * s + label.h / 2);
+    }
+    const cx = (land.x + land.width / 2) * s;
+    const cy = (land.y + land.height / 2) * s;
+    const halfW = Math.max(cx - minX, maxX - cx);
+    const halfH = Math.max(cy - minY, maxY - cy);
+    return { minX: cx - halfW, maxX: cx + halfW, minY: cy - halfH, maxY: cy + halfH, edge: EDGE };
+  }
+
+  /** The largest scale at which everything that has to stay on screen fits the map area. */
+  function fitScale(vw: number, area: number): number {
+    if (!isSmall()) return Math.min(vw / frame.width, area / frame.height);
+    const fits = (s: number) => {
+      const e = extentAt(s);
+      return e.maxX - e.minX <= vw - 2 * e.edge && e.maxY - e.minY <= area - 2 * e.edge;
+    };
+    let low = 0.05;
+    let high = 2;
+    for (let i = 0; i < 28; i += 1) {
+      const mid = (low + high) / 2;
+      if (fits(mid)) low = mid;
+      else high = mid;
+    }
+    return low;
   }
 
   function clampTranslate() {
     if (!viewport) return;
     const vw = viewport.clientWidth;
     const vh = viewport.clientHeight;
-    const areaHeight = vh - reservedBottom();
-    const sw = frame.width * view.s;
-    const sh = frame.height * view.s;
-    view.tx = sw <= vw ? (vw - sw) / 2 : clamp(view.tx, vw - sw, 0);
-    view.ty = sh <= areaHeight ? (areaHeight - sh) / 2 : clamp(view.ty, vh - sh, 0);
+    const area = vh - reservedBottom();
+    const e = extentAt(view.s);
+    const spanX = e.maxX - e.minX;
+    const spanY = e.maxY - e.minY;
+    view.tx =
+      spanX <= vw - 2 * e.edge ? (vw - spanX) / 2 - e.minX : clamp(view.tx, vw - e.edge - e.maxX, e.edge - e.minX);
+    view.ty =
+      spanY <= area - 2 * e.edge ? (area - spanY) / 2 - e.minY : clamp(view.ty, vh - e.edge - e.maxY, e.edge - e.minY);
   }
 
   function apply() {
@@ -167,12 +237,16 @@ export function initMapExplorer(root: HTMLElement): void {
     const vw = viewport.clientWidth;
     const vh = viewport.clientHeight;
     if (!vw || !vh) return;
-    const areaHeight = vh - reservedBottom();
-    view.fit = Math.min(vw / frame.width, areaHeight / frame.height);
-    if (reset || !view.moved) {
+    const area = vh - reservedBottom();
+    measureRegionLabels();
+    // A map sitting at its smallest size follows the screen; one the visitor zoomed in keeps its zoom.
+    const atFit = view.s <= view.fit * 1.001;
+    view.fit = fitScale(vw, area);
+    if (reset || !view.moved || atFit) {
       view.s = view.fit;
-      view.tx = (vw - frame.width * view.fit) / 2;
-      view.ty = (areaHeight - frame.height * view.fit) / 2;
+      const e = extentAt(view.s);
+      view.tx = (vw - (e.maxX - e.minX)) / 2 - e.minX;
+      view.ty = (area - (e.maxY - e.minY)) / 2 - e.minY;
     } else {
       view.s = clamp(view.s, view.fit, view.fit * MAX_ZOOM);
     }
@@ -195,13 +269,14 @@ export function initMapExplorer(root: HTMLElement): void {
   function ensureVisible(item: MapItem) {
     if (!viewport) return;
     const vw = viewport.clientWidth;
-    const vh = viewport.clientHeight;
+    // On a phone the card row covers the bottom, so only the part above it counts.
+    const vh = viewport.clientHeight - reservedBottom();
     const px = view.tx + item.x * view.s;
     const py = view.ty + item.y * view.s;
     const margin = 56;
     if (px >= margin && px <= vw - margin && py >= margin && py <= vh - margin) return;
     view.tx += vw / 2 - px;
-    view.ty += vh * 0.62 - py;
+    view.ty += vh * (isSmall() ? 0.5 : 0.62) - py;
     view.moved = true;
     clampTranslate();
     apply();
@@ -349,14 +424,16 @@ export function initMapExplorer(root: HTMLElement): void {
     popover.hidden = false;
     const w = popover.offsetWidth;
     const h = popover.offsetHeight;
-    if (!w) return; // hidden by CSS on small screens
+    if (!w) return;
     const vw = viewport.clientWidth;
-    const vh = viewport.clientHeight;
+    // On a phone the card row covers the bottom of the map, so the popup stays above it.
+    const vh = viewport.clientHeight - reservedBottom();
     const px = view.tx + item.x * view.s;
     const py = view.ty + item.y * view.s;
     popover.style.visibility = px < 0 || px > vw || py < 0 || py > vh ? 'hidden' : 'visible';
-    let top = py - 26 - h;
-    if (top < 8) top = py + 26;
+    const gap = isSmall() ? 16 : 26;
+    let top = py - gap - h;
+    if (top < 8) top = py + gap;
     if (top + h > vh - 8) top = Math.max(8, vh - h - 8);
     const left = clamp(px - w / 2, 8, Math.max(8, vw - w - 8));
     popover.style.transform = `translate(${left}px, ${top}px)`;
@@ -502,8 +579,6 @@ export function initMapExplorer(root: HTMLElement): void {
   root.querySelector('[data-filters]')?.addEventListener('scroll', closeMenus, { passive: true });
 
   // ---------- list, pins and cards: selecting ----------
-  const isSmall = () => window.matchMedia('(max-width: 1023px)').matches;
-
   list.addEventListener('click', (event) => {
     const row = (event.target as Element).closest<HTMLElement>('[data-row]');
     if (!row?.dataset.id) return;
@@ -546,16 +621,40 @@ export function initMapExplorer(root: HTMLElement): void {
     { passive: true }
   );
 
+  /** The visible dot closest to a point on screen, if one is within `TAP_REACH`. */
+  function nearestPin(clientX: number, clientY: number): string {
+    const rect = viewport!.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    let best = '';
+    let bestDistance = TAP_REACH;
+    for (const item of items) {
+      if (!matches(item)) continue;
+      const distance = Math.hypot(view.tx + item.x * view.s - x, view.ty + item.y * view.s - y);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = item.id;
+      }
+    }
+    return best;
+  }
+
   pinsHost.addEventListener('click', (event) => {
     const pin = (event.target as Element).closest<HTMLElement>('[data-pin]');
-    if (pin?.dataset.id) select(pin.dataset.id, { scroll: true });
+    if (!pin?.dataset.id) return;
+    // Dots overlap in busy areas, so on a phone the tap picks the dot nearest to the finger, not the top one.
+    // A keyboard "click" has no position (detail is 0), so it keeps the focused dot.
+    const id =
+      isSmall() && event.detail > 0 ? nearestPin(event.clientX, event.clientY) || pin.dataset.id : pin.dataset.id;
+    select(id, { scroll: true });
   });
 
-  // A click on the map that is not on a pin, the info card or a zoom button closes the info card.
+  // A tap near a dot picks it. Anywhere else on the map (not the info card or a zoom button) closes the info card.
   viewport.addEventListener('click', (event) => {
-    if (!state.selected) return;
     if ((event.target as Element).closest('[data-pin], [data-popover], [data-zoom]')) return;
-    select('');
+    const near = isSmall() ? nearestPin(event.clientX, event.clientY) : '';
+    if (near) select(near, { scroll: true });
+    else if (state.selected) select('');
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && state.selected) select('');
@@ -657,6 +756,7 @@ export function initMapExplorer(root: HTMLElement): void {
     const showList = state.view === 'list';
     listPanel!.classList.toggle('max-lg:hidden', !showList);
     carousel!.hidden = showList;
+    if (dockZoom) dockZoom.hidden = showList;
     const label = viewToggle?.querySelector<HTMLElement>('[data-view-label]');
     const icon = viewToggle?.querySelector<HTMLImageElement>('[data-view-icon]');
     if (label) label.textContent = showList ? copy.mapButtonLabel : copy.listButtonLabel;

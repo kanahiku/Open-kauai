@@ -19,7 +19,7 @@ const points = (copy.howPoints ?? []).filter(Boolean);
 <PageLayout metadata={{ title: copy.seoTitle ?? copy.title, description: copy.seoDescription }}>
   <PageHero eyebrow={copy.eyebrow} title={copy.title ?? ''} lede={copy.lede} />
 
-  <section class="site-frame grid items-start gap-8 pt-10 pb-16 lg:grid-cols-[minmax(0,1fr)_320px] lg:pt-14 lg:pb-24">
+  <section class="site-frame grid items-start gap-8 py-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:pt-14 lg:pb-24">
     <PlanForm copy={copy} regions={regions} />
 
     {

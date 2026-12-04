@@ -198,6 +198,17 @@ const toFacts = (list?: ({ title?: string | null; note?: string | null } | null)
     .filter((entry): entry is { title: string; note?: string | null } => Boolean(entry?.title?.trim()))
     .map((entry) => ({ title: entry.title.trim(), note: clean(entry.note) }));
 
+/** Removes entries that appear in `taken`, ignoring case, so the same chip is never shown twice. */
+const dropRepeats = (list: string[], taken: string[]): string[] => {
+  const seen = new Set(taken.map((text) => text.toLowerCase()));
+  return list.filter((text) => {
+    const key = text.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
 // ---------- builder ----------
 export function buildBusinessPage(input: {
   business: RawBusinessDetail;
@@ -315,6 +326,9 @@ export function buildBusinessPage(input: {
     }));
   if (specs.length > 0) schema.openingHoursSpecification = specs;
 
+  const offerings = toFacts(business.offerings);
+  const offeringTitles = offerings.map((offering) => offering.title);
+
   return {
     copy,
     section,
@@ -325,8 +339,9 @@ export function buildBusinessPage(input: {
     ownership: business.ownership === 'local' || business.ownership === 'franchise' ? business.ownership : undefined,
     knownFor: business.knownFor?.trim() ? asSentence(business.knownFor.trim()) : '',
     description,
-    mentions: (business.mentions ?? []).map(clean).filter(Boolean),
-    offerings: toFacts(business.offerings),
+    // Many listings repeat the same phrase as both a mention and an offering; show it once, as an offering.
+    mentions: dropRepeats((business.mentions ?? []).map(clean).filter(Boolean), offeringTitles),
+    offerings,
     goodToKnow: toFacts(business.goodToKnow),
     quickFacts,
     bookingStyle,

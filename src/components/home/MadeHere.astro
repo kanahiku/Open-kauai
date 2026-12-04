@@ -26,15 +26,15 @@ const pct = (value: number, total: number) => `${((value / total) * 100).toFixed
 const { popover, label } = data;
 ---
 
-<section class="bg-white px-5 py-16 lg:px-[120px] lg:py-20">
-  <div class="mx-auto flex max-w-[1200px] flex-col gap-12 lg:flex-row lg:items-center lg:gap-16">
+<section class="bg-white px-5 py-8 lg:px-[120px] lg:py-20">
+  <div class="mx-auto flex max-w-[1200px] flex-col gap-8 lg:flex-row lg:items-center lg:gap-16">
     <div class="flex w-full flex-col gap-5 lg:w-[480px] lg:shrink-0">
       {
         data.eyebrow && (
           <p class="font-display text-[13px] leading-4 tracking-[1.6px] text-teal uppercase">{data.eyebrow}</p>
         )
       }
-      {data.title && <h2 class="font-display text-[34px] leading-10 tracking-[-0.3px] text-teal-deep">{data.title}</h2>}
+      {data.title && <h2 class="type-h2 font-display text-teal-deep">{data.title}</h2>}
       {data.body && <p class="font-serif text-[20px] leading-[30px] text-ink">{data.body}</p>}
 
       {
@@ -84,7 +84,7 @@ const { popover, label } = data;
         src={assetUrl(island)}
         alt=""
         aria-hidden="true"
-        class="absolute"
+        class="absolute max-w-none"
         style={`left:${pct(islandBox.x, width)};top:${pct(islandBox.y, height)};width:${pct(islandBox.width, width)};height:${pct(islandBox.height, height)};`}
       />
 

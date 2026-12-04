@@ -18,7 +18,7 @@ const tonePill: Record<string, string> = {
 <PageLayout metadata={{ title: page.seo.title, description: page.seo.description }}>
   <PageHero eyebrow={page.eyebrow} title={page.title} lede={page.lede} />
 
-  <div class="site-frame flex flex-col gap-10 py-12 lg:flex-row lg:gap-[56px] lg:py-[72px]">
+  <div class="site-frame section-y flex flex-col gap-10 lg:flex-row lg:gap-[56px]">
     {
       page.sections.length > 1 && (
         <nav aria-label={page.tocTitle ?? 'Sections'} class="shrink-0 lg:sticky lg:top-8 lg:w-[260px] lg:self-start">
@@ -41,11 +41,11 @@ const tonePill: Record<string, string> = {
       )
     }
 
-    <div class="flex min-w-0 max-w-[800px] flex-1 flex-col gap-10">
+    <div class="flex min-w-0 max-w-[800px] flex-1 flex-col gap-6 lg:gap-10">
       {
         page.sections.map((section) => (
           <section id={section.id} class="flex scroll-mt-8 flex-col gap-3.5" aria-labelledby={`${section.id}-title`}>
-            <h2 id={`${section.id}-title`} class="font-display text-[28px] leading-10 text-teal-deep">
+            <h2 id={`${section.id}-title`} class="type-h2 font-display text-teal-deep">
               {section.title}
             </h2>
             {section.paragraphs.map((paragraph) => (

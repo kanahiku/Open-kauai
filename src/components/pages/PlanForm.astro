@@ -46,7 +46,7 @@ const action =
   data-placeholder={assetUrl(placeholderPhoto)}
   data-dot-open={assetUrl(dotOpen)}
   data-dot-closed={assetUrl(dotClosed)}
-  class="flex flex-col gap-10"
+  class="flex flex-col gap-6 lg:gap-10"
 >
   <form
     data-plan-form
@@ -149,11 +149,7 @@ const action =
 
   <section data-plan-result hidden tabindex="-1" aria-live="polite" class="flex flex-col gap-6 scroll-mt-6">
     <div class="flex flex-col gap-2">
-      <h2
-        data-r="title"
-        class="font-display text-[30px] leading-[38px] text-teal-deep lg:text-[36px] lg:leading-[44px]"
-      >
-      </h2>
+      <h2 data-r="title" class="type-h2 font-display text-teal-deep"></h2>
       <p data-r="note" class="font-sans text-xs leading-4 text-muted"></p>
     </div>
 
@@ -174,7 +170,7 @@ const action =
     <ol data-r="list" class="flex flex-col"></ol>
 
     <div data-r="empty" hidden class="flex flex-col gap-2 rounded-card bg-tint p-6">
-      {copy.emptyTitle && <h3 class="font-display text-[24px] leading-[30px] text-teal-deep">{copy.emptyTitle}</h3>}
+      {copy.emptyTitle && <h3 class="type-h3 font-display text-teal-deep">{copy.emptyTitle}</h3>}
       {copy.emptyBody && <p class="font-serif text-[17px] leading-[26px] text-ink">{copy.emptyBody}</p>}
     </div>
   </section>

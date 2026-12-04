@@ -6,6 +6,7 @@
  * with confidence is left out (and listed in the report), never guessed.
  */
 import ExcelJS from 'exceljs';
+import { HIDDEN, NO_PIN, PIN, USE_MAIN_PHOTO, applyFieldFixes } from './sheet-overrides.mjs';
 
 export const SHEET_NAME = 'All businesses';
 export const SECTIONS = ['dining', 'stay', 'activities', 'shopping', 'services'];
@@ -266,7 +267,8 @@ const photoNotUsable = (gaps) => /main photo is a logo|no real photo/i.test(gaps
  * One sheet row -> the facts for one business. `notes` lists anything the person reviewing the
  * dry run should know about this row.
  */
-export function mapRow(row) {
+export function mapRow(sheetRow) {
+  const row = applyFieldFixes(sheetRow);
   const notes = [];
   const name = clean(row['Business name']);
   const section = clean(row['Category']).toLowerCase();
@@ -275,14 +277,17 @@ export function mapRow(row) {
   const fitNote = clean(row['Fit note']);
   const tab = clean(row['From tab']);
   const sourceId = clean(row['Source ID (HVCB or OpenKauai.org)']).replace(/\.0+$/, '');
-  const hiddenBy = HIDE_NOTES.find((note) => fitNote.includes(note));
+  const hiddenBy =
+    HIDE_NOTES.find((note) => fitNote.includes(note)) ?? (HIDDEN.has(row.__row) ? 'not shown for now' : undefined);
 
   // ----- coordinates
   const lat = Number.parseFloat(row['Latitude']);
   const lng = Number.parseFloat(row['Longitude']);
   let location;
   if (Number.isFinite(lat) && Number.isFinite(lng)) {
-    if (keepsOffMap(gaps)) notes.push('Has coordinates but the sheet says there is no fixed place: kept off the map');
+    if (NO_PIN.has(row.__row)) notes.push('No map pin (decided: no storefront or a home address)');
+    else if (keepsOffMap(gaps) && !PIN.has(row.__row))
+      notes.push('Has coordinates but the sheet says there is no fixed place: kept off the map');
     else location = { lat, lng };
   }
 
@@ -372,10 +377,10 @@ export function mapRow(row) {
   const mainUrl = toUrl(row['Main photo']);
   const extraUrl = toUrl(row['Extra photos']);
   let photoUrls = [];
-  if (mainUrl && !photoNotUsable(gaps)) photoUrls = [mainUrl];
+  if (mainUrl && (!photoNotUsable(gaps) || USE_MAIN_PHOTO.has(row.__row))) photoUrls = [mainUrl];
   else if (extraUrl) photoUrls = [];
   if (extraUrl) photoUrls.push(extraUrl);
-  const mainFlagged = Boolean(mainUrl && photoNotUsable(gaps));
+  const mainFlagged = Boolean(mainUrl && photoNotUsable(gaps) && !USE_MAIN_PHOTO.has(row.__row));
 
   return {
     row: row.__row,
@@ -389,7 +394,7 @@ export function mapRow(row) {
     location,
     hasAddress: Boolean(doc.address),
     hiddenBy,
-    keepsOffMap: keepsOffMap(gaps),
+    keepsOffMap: NO_PIN.has(row.__row) || (keepsOffMap(gaps) && !PIN.has(row.__row)),
     mainFlagged,
     photoUrls,
     notes,

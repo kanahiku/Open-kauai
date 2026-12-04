@@ -22,14 +22,8 @@ const hasResults = results ? results.places.length + results.businesses.length >
 
 <PageLayout metadata={{ title: copy.seoTitle ?? copy.title, robots: { index: false, follow: true } }}>
   <section class="bg-sea">
-    <div class="site-frame flex flex-col gap-6 py-10 lg:py-12">
-      {
-        copy.title && (
-          <h1 class="font-display text-[34px] leading-10 text-teal-deep lg:text-[44px] lg:leading-[52px]">
-            {copy.title}
-          </h1>
-        )
-      }
+    <div class="site-frame flex flex-col gap-6 py-12 lg:py-12">
+      {copy.title && <h1 class="type-h1 font-display text-teal-deep">{copy.title}</h1>}
       <form
         action="/search/"
         method="get"
@@ -64,19 +58,17 @@ const hasResults = results ? results.places.length + results.businesses.length >
     </div>
   </section>
 
-  <section class="site-frame flex flex-col gap-10 py-10 lg:py-14" aria-live="polite">
+  <section class="site-frame flex flex-col gap-10 py-12 lg:py-14" aria-live="polite">
     {
       !results ? (
         <div class="mx-auto flex max-w-[520px] flex-col items-center gap-2 py-10 text-center">
-          {copy.promptTitle && <h2 class="font-display text-[28px] leading-10 text-teal-deep">{copy.promptTitle}</h2>}
+          {copy.promptTitle && <h2 class="type-h2 font-display text-teal-deep">{copy.promptTitle}</h2>}
           {copy.promptBody && <p class="font-serif text-lg leading-7 text-muted">{copy.promptBody}</p>}
         </div>
       ) : !hasResults ? (
         <div class="mx-auto flex max-w-[520px] flex-col items-center gap-2 py-10 text-center">
           {copy.emptyTitle && (
-            <h2 class="font-display text-[28px] leading-10 text-teal-deep">
-              {fillTemplate(copy.emptyTitle, { query: q })}
-            </h2>
+            <h2 class="type-h2 font-display text-teal-deep">{fillTemplate(copy.emptyTitle, { query: q })}</h2>
           )}
           {copy.emptyBody && <p class="font-serif text-lg leading-7 text-muted">{copy.emptyBody}</p>}
         </div>

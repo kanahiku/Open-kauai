@@ -21,7 +21,7 @@ const official = settings.officialInfo;
     class="pointer-events-none absolute top-[-79px] right-[-2%] h-[391px] w-[462px] mix-blend-overlay"
   />
 
-  <div class="site-frame relative flex flex-col gap-14 py-16 lg:flex-row lg:gap-20">
+  <div class="site-frame relative flex flex-col gap-8 py-10 lg:flex-row lg:gap-20 lg:py-16">
     <div class="flex w-full max-w-[360px] flex-col gap-4">
       <Logo class="w-[136.8px]" label={settings.siteName} />
       {settings.footerTagline && <p class="font-serif text-[20px] leading-[30px]">{settings.footerTagline}</p>}
@@ -37,7 +37,7 @@ const official = settings.officialInfo;
       }
     </div>
 
-    <nav class="flex flex-1 flex-col gap-10 sm:flex-row sm:gap-16" aria-label="Footer">
+    <nav class="flex flex-1 flex-col gap-6 sm:flex-row sm:gap-16" aria-label="Footer">
       {
         columns.map((column) => (
           <div class="flex flex-col gap-3">

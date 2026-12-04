@@ -25,7 +25,7 @@ const control =
   data-sending={form.sendingLabel ?? ''}
   class="flex flex-col gap-6 rounded-card border border-line bg-white p-6 shadow-card lg:p-8"
 >
-  {form.formTitle && <h2 class="font-display text-[28px] leading-10 text-teal-deep">{form.formTitle}</h2>}
+  {form.formTitle && <h2 class="type-h2 font-display text-teal-deep">{form.formTitle}</h2>}
 
   <form data-claim-form novalidate class="flex flex-col gap-5">
     <label class="flex flex-col gap-2">
@@ -115,7 +115,7 @@ const control =
   </form>
 
   <div data-claim-done hidden class="flex flex-col gap-2" role="status">
-    {form.successTitle && <h3 class="font-display text-[24px] leading-[30px] text-teal-deep">{form.successTitle}</h3>}
+    {form.successTitle && <h3 class="type-h3 font-display text-teal-deep">{form.successTitle}</h3>}
     {form.successBody && <p class="font-serif text-[17px] leading-[26px] text-ink">{form.successBody}</p>}
   </div>
 </div>
