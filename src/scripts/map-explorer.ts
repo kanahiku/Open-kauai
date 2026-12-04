@@ -304,6 +304,34 @@ export function initMapExplorer(root: HTMLElement): void {
   }
 
   // ---------- popover ----------
+  /** Until the new photo arrives the img would keep showing the previous place's, so hide it for that moment. */
+  function holdPhotoUntilLoaded(photo: HTMLImageElement | null) {
+    if (!photo) return;
+    if (photo.complete) {
+      photo.style.opacity = '1';
+      return;
+    }
+    photo.style.opacity = '0';
+    const show = () => (photo.style.opacity = '1');
+    photo.addEventListener('load', show, { once: true });
+    photo.addEventListener('error', show, { once: true });
+  }
+
+  /** Start fetching a place's card photo as soon as the pointer is over its pin or row, so the click shows it at once. */
+  const warmed = new Set<string>();
+  function warmPhoto(id: string | undefined) {
+    const item = id ? byId.get(id) : undefined;
+    if (!item?.photo || warmed.has(item.id)) return;
+    warmed.add(item.id);
+    new Image().src = photoFor(item, 'popover');
+  }
+  pinsHost.addEventListener('pointerover', (event) => {
+    warmPhoto((event.target as Element).closest<HTMLElement>('[data-pin]')?.dataset.id);
+  });
+  list.addEventListener('pointerover', (event) => {
+    warmPhoto((event.target as Element).closest<HTMLElement>('[data-row]')?.dataset.id);
+  });
+
   function updatePopover() {
     if (!popover || !viewport) return;
     const item = byId.get(state.selected);
@@ -316,6 +344,7 @@ export function initMapExplorer(root: HTMLElement): void {
       const link = popover.querySelector<HTMLAnchorElement>('[data-slot="link"]');
       if (link) link.href = item.href;
       popover.dataset.id = item.id;
+      holdPhotoUntilLoaded(popover.querySelector<HTMLImageElement>('[data-slot="photo"]'));
     }
     popover.hidden = false;
     const w = popover.offsetWidth;
@@ -389,7 +418,8 @@ export function initMapExplorer(root: HTMLElement): void {
 
     const current = byId.get(state.selected);
     if (!current || !matches(current)) {
-      select(found[0]?.id ?? '', {});
+      // Nothing is open until a pin, row or card is picked; a filter that hides the open place closes it.
+      if (state.selected) select('', {});
     } else {
       syncSelectionUI(false);
       updatePopover();
@@ -519,6 +549,16 @@ export function initMapExplorer(root: HTMLElement): void {
   pinsHost.addEventListener('click', (event) => {
     const pin = (event.target as Element).closest<HTMLElement>('[data-pin]');
     if (pin?.dataset.id) select(pin.dataset.id, { scroll: true });
+  });
+
+  // A click on the map that is not on a pin, the info card or a zoom button closes the info card.
+  viewport.addEventListener('click', (event) => {
+    if (!state.selected) return;
+    if ((event.target as Element).closest('[data-pin], [data-popover], [data-zoom]')) return;
+    select('');
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && state.selected) select('');
   });
 
   // ---------- pan, pinch and wheel ----------

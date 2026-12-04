@@ -13,7 +13,7 @@ const FORCE = process.argv.includes('--force');
 const client = getWriteClient();
 
 const regionLabels = [
-  { text: 'North Shore', lat: 22.219, lng: -159.595 },
+  { text: 'North Shore', lat: 22.247, lng: -159.595 },
   { text: 'East Side', lat: 22.085, lng: -159.352 },
   { text: 'Līhuʻe', lat: 21.983, lng: -159.393 },
   { text: 'South Shore', lat: 21.844, lng: -159.512 },

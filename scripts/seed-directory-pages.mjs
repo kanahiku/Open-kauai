@@ -87,7 +87,6 @@ const businessPage = {
   _type: 'businessPage',
   seoTitleTemplate: '{name} · {area}',
   seoDescriptionTemplate: '{name} on Kauaʻi: hours, contact details and what it is known for.',
-  knownForCaption: 'Pulled from what visitors wrote after their trip. No star ratings.',
   mentionTitle: 'What people mention',
   aboutTitle: 'About',
   goodToKnowTitle: 'Good to know',
