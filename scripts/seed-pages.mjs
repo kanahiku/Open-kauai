@@ -239,7 +239,7 @@ for (const [index, region] of regions.entries()) {
   console.log(`Ensured region "${region.title}".`);
 }
 
-// Footer: link the Regions index and the owners page, keeping everything else as edited.
+// Footer: link the Regions index, keeping everything else as edited.
 const settings = await client.getDocument('siteSettings');
 if (!settings) {
   console.log('siteSettings does not exist yet. Run `npm run seed:site` first, then re-run this script.');
@@ -254,7 +254,6 @@ if (!settings) {
   };
   const changed = [
     add('Explore', { _key: 'regions', label: 'Regions', href: '/region/' }),
-    add('Plan', { _key: 'owners', label: 'Meet the owners', href: '/owners/' }),
   ].some(Boolean);
   if (changed) {
     await client.patch('siteSettings').set({ footerColumns: columns }).commit();

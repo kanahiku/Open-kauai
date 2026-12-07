@@ -189,12 +189,6 @@ const siteSettings = {
     },
     {
       _type: 'footerColumn',
-      _key: 'c2',
-      title: 'Plan',
-      links: [link('Guides', '/guides/', 1), link('About Open Kauaʻi', '/about/', 2)],
-    },
-    {
-      _type: 'footerColumn',
       _key: 'c3',
       title: 'For businesses',
       links: [link('List your business', '/for-businesses/', 1), link('Update your hours', '/for-businesses/', 2)],
