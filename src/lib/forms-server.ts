@@ -153,7 +153,7 @@ export async function deliverSubmission(delivery: Delivery): Promise<string> {
   const assets = [];
   for (const photo of delivery.photos) {
     assets.push(
-      await client.assets.upload('image', photo.file, {
+      await client.assets.upload('image', Buffer.from(photo.bytes), {
         filename: photo.file.name || 'photo',
         contentType: photo.type,
       })

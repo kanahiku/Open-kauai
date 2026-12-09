@@ -2,9 +2,14 @@ import { createClient, type SanityClient } from '@sanity/client';
 
 // No fallback project. Writes must never default to another site's dataset.
 // Created on first use, like the read client, so importing this file cannot crash the server.
-const projectId = import.meta.env.SANITY_PROJECT_ID ?? '';
-const dataset = import.meta.env.SANITY_DATASET || 'production';
-const token = import.meta.env.SANITY_WRITE_TOKEN || import.meta.env.SANITY_API_TOKEN || undefined;
+const projectId = process.env.SANITY_PROJECT_ID || import.meta.env.SANITY_PROJECT_ID || '';
+const dataset = process.env.SANITY_DATASET || import.meta.env.SANITY_DATASET || 'production';
+const token =
+  process.env.SANITY_WRITE_TOKEN ||
+  process.env.SANITY_API_TOKEN ||
+  import.meta.env.SANITY_WRITE_TOKEN ||
+  import.meta.env.SANITY_API_TOKEN ||
+  undefined;
 
 let client: SanityClient | undefined;
 
