@@ -605,17 +605,17 @@ if (settings) {
   const withNew = (links, base) => {
     const list = [...(links ?? [])];
     const missing = [
-      { _key: 'shopping', _type: 'navLink', label: 'Shopping', href: '/shopping/' },
-      { _key: 'services', _type: 'navLink', label: 'Services', href: '/services/' },
+      { _key: 'shopping', _type: 'navLink', label: 'Shopping', href: '/shopping' },
+      { _key: 'services', _type: 'navLink', label: 'Services', href: '/services' },
     ].filter((link) => !list.some((existingLink) => existingLink.href === link.href));
     const at = list.findIndex((link) => link.href === base);
     list.splice(at === -1 ? list.length : at + 1, 0, ...missing);
     return list;
   };
-  const set = { headerLinks: withNew(settings.headerLinks, '/activities/') };
+  const set = { headerLinks: withNew(settings.headerLinks, '/activities') };
   if (settings.footerColumns?.length) {
     set.footerColumns = settings.footerColumns.map((column, i) =>
-      i === 0 ? { ...column, links: withNew(column.links, '/activities/') } : column
+      i === 0 ? { ...column, links: withNew(column.links, '/activities') } : column
     );
   }
   await client.patch('siteSettings').set(set).commit();

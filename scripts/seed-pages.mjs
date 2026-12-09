@@ -252,7 +252,7 @@ if (!settings) {
     column.links = [...(column.links ?? []), { _type: 'navLink', ...link }];
     return true;
   };
-  const changed = [add('Explore', { _key: 'regions', label: 'Regions', href: '/region/' })].some(Boolean);
+  const changed = [add('Explore', { _key: 'regions', label: 'Regions', href: '/region' })].some(Boolean);
   if (changed) {
     await client.patch('siteSettings').set({ footerColumns: columns }).commit();
     console.log('Added footer links.');

@@ -6,7 +6,7 @@
  */
 export const site = {
   url: 'https://www.gohawaiilocal.com',
-  trailingSlash: true,
+  trailingSlash: false,
 
   analytics: {
     /** Google Tag Manager container. Empty until the GTM container is created. */

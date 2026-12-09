@@ -146,7 +146,7 @@ const homePage = {
   madeHereBusinesses: rows.map((b, i) => ref(b._id, i)),
   madeHereSelected: rows[0] ? { _type: 'reference', _ref: rows[0]._id } : undefined,
   madeHerePins: pins.map((b, i) => ref(b._id, i)),
-  madeHereCta: { label: 'See everyone on the map', href: '/map/' },
+  madeHereCta: { label: 'See everyone on the map', href: '/map' },
 };
 
 const link = (label, href, i) => ({ _type: 'navLink', _key: `l${i}`, label, href });
@@ -156,15 +156,15 @@ const siteSettings = {
   siteName: 'Open Kauaʻi',
   description: 'Dining, places to stay and things to do on Kauaʻi, from local businesses. See who is open right now.',
   headerLinks: [
-    link('Dining', '/dining/', 1),
-    link('Stay', '/stay/', 2),
-    link('Activities', '/activities/', 3),
-    link('Shopping', '/shopping/', 4),
-    link('Services', '/services/', 5),
-    link('Guides', '/guides/', 6),
-    link('Map', '/map/', 7),
+    link('Dining', '/dining', 1),
+    link('Stay', '/stay', 2),
+    link('Activities', '/activities', 3),
+    link('Shopping', '/shopping', 4),
+    link('Services', '/services', 5),
+    link('Guides', '/guides', 6),
+    link('Map', '/map', 7),
   ],
-  headerAction: { label: 'List your business', href: '/for-businesses/' },
+  headerAction: { label: 'List your business', href: '/for-businesses' },
   menuLabel: 'Menu',
   footerTagline: 'Experience Kauaʻi. Support local.',
   officialInfo: {
@@ -178,12 +178,12 @@ const siteSettings = {
       _key: 'c1',
       title: 'Explore',
       links: [
-        link('Dining', '/dining/', 1),
-        link('Stay', '/stay/', 2),
-        link('Activities', '/activities/', 3),
-        link('Shopping', '/shopping/', 4),
-        link('Services', '/services/', 5),
-        link('Map', '/map/', 6),
+        link('Dining', '/dining', 1),
+        link('Stay', '/stay', 2),
+        link('Activities', '/activities', 3),
+        link('Shopping', '/shopping', 4),
+        link('Services', '/services', 5),
+        link('Map', '/map', 6),
       ],
     },
     {
@@ -191,8 +191,8 @@ const siteSettings = {
       _key: 'c3',
       title: 'For businesses',
       links: [
-        link('List your business', '/for-businesses/', 1),
-        link('Update your business', '/update-your-business/', 2),
+        link('List your business', '/for-businesses', 1),
+        link('Update your business', '/update-your-business', 2),
       ],
     },
     {
@@ -200,9 +200,9 @@ const siteSettings = {
       _key: 'c4',
       title: 'Legal',
       links: [
-        link('Privacy Policy', '/privacy/', 1),
-        link('Terms of Use', '/terms/', 2),
-        link('Accessibility', '/accessibility/', 3),
+        link('Privacy Policy', '/privacy', 1),
+        link('Terms of Use', '/terms', 2),
+        link('Accessibility', '/accessibility', 3),
       ],
     },
   ],

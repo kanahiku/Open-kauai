@@ -179,7 +179,7 @@ export function toCard(business: RawBusiness, now: Date): ListingCardData | unde
   });
   return {
     name: business.name,
-    href: `/business/${business.slug}/`,
+    href: `/business/${business.slug}`,
     photo: imageUrl(business.photo),
     open: status.open,
     statusLabel: status.label,
@@ -218,7 +218,7 @@ function buildMadeHere(page: RawHomePage, now: Date): MadeHereData | undefined {
     .filter((b): b is RawBusiness => Boolean(b?.name && b.slug))
     .map((b) => ({
       name: b.name!,
-      href: `/business/${b.slug}/`,
+      href: `/business/${b.slug}`,
       photo: imageUrl(b.photo),
       line: b.knownFor ? `known for ${b.knownFor}` : (b.area ?? ''),
     }));
@@ -293,7 +293,7 @@ export function buildHomeContent(
     .sort((a, b) => (a.s.tabOrder ?? 99) - (b.s.tabOrder ?? 99) || a.index - b.index)
     .map(({ s }) => ({
       label: s.tabLabel ?? s.tileTitle ?? s.section,
-      href: `/${s.section}/`,
+      href: `/${s.section}`,
       icon: SECTION_ICONS[s.section].tab,
       active: s.section === page.heroActiveSection,
     }));
@@ -303,7 +303,7 @@ export function buildHomeContent(
     return {
       title: s.tileTitle ?? s.tabLabel ?? s.section,
       count: count > 0 ? [count, s.countNoun].filter(Boolean).join(' ') : (s.comingSoonLabel ?? ''),
-      href: `/${s.section}/`,
+      href: `/${s.section}`,
       image: imageUrl(s.tileImage),
     };
   });
@@ -325,7 +325,7 @@ export function buildHomeContent(
       eyebrow,
       title: s.shelfTitle ?? s.tileTitle ?? s.section,
       icon: SECTION_ICONS[s.section].shelf,
-      seeAllHref: `/${s.section}/`,
+      seeAllHref: `/${s.section}`,
       items,
     });
   }

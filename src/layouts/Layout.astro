@@ -57,6 +57,55 @@ const fonts = brandFontConfig();
   </head>
 
   <body class="relative isolate antialiased min-h-dvh bg-white font-serif text-ink">
+    <div
+      id="nav-progress"
+      transition:persist
+      aria-hidden="true"
+      class="pointer-events-none fixed top-0 left-0 z-[9999] h-[3px] w-full origin-left scale-x-0 bg-teal opacity-0 transition-[transform,opacity] duration-200 ease-out"
+    >
+    </div>
+    <script is:inline>
+      (function () {
+        if (window.__navProgressBound) return;
+        window.__navProgressBound = true;
+        let timer;
+        const bar = function () {
+          return document.getElementById('nav-progress');
+        };
+        document.addEventListener('astro:before-preparation', function () {
+          const el = bar();
+          if (!el) return;
+          clearTimeout(timer);
+          el.style.transitionDuration = '0ms';
+          el.style.transform = 'scaleX(0)';
+          el.style.opacity = '1';
+          requestAnimationFrame(function () {
+            el.style.transitionDuration = '300ms';
+            el.style.transform = 'scaleX(0.35)';
+            timer = setTimeout(function () {
+              el.style.transitionDuration = '1500ms';
+              el.style.transform = 'scaleX(0.85)';
+            }, 300);
+          });
+        });
+        const finish = function () {
+          const el = bar();
+          if (!el) return;
+          clearTimeout(timer);
+          el.style.transitionDuration = '150ms';
+          el.style.transform = 'scaleX(1)';
+          timer = setTimeout(function () {
+            el.style.opacity = '0';
+            setTimeout(function () {
+              el.style.transitionDuration = '0ms';
+              el.style.transform = 'scaleX(0)';
+            }, 200);
+          }, 150);
+        };
+        document.addEventListener('astro:page-load', finish);
+        document.addEventListener('astro:after-swap', finish);
+      })();
+    </script>
     <GoogleTagManager placement="body" />
     <slot />
 

@@ -8,16 +8,16 @@ export const prerender = false;
 /** Fixed pages. Add each new route here as it ships. Business pages are added from Sanity. */
 const STATIC_PATHS = [
   '/',
-  '/map/',
-  '/plan/',
-  ...SECTION_KEYS.map((key) => `/${key}/`),
-  '/about/',
-  '/for-businesses/',
-  '/update-your-business/',
-  '/privacy/',
-  '/terms/',
-  '/accessibility/',
-  '/region/',
+  '/map',
+  '/plan',
+  ...SECTION_KEYS.map((key) => `/${key}`),
+  '/about',
+  '/for-businesses',
+  '/update-your-business',
+  '/privacy',
+  '/terms',
+  '/accessibility',
+  '/region',
 ];
 
 function escapeXml(value: string) {
@@ -46,9 +46,9 @@ export const GET: APIRoute = async ({ url }) => {
   const paths = [
     ...STATIC_PATHS,
     // The owners page is only worth indexing once it has stories.
-    ...(stories > 0 ? ['/owners/'] : []),
-    ...regions.map((slug) => `/region/${slug}/`),
-    ...slugs.map((slug) => `/business/${slug}/`),
+    ...(stories > 0 ? ['/owners'] : []),
+    ...regions.map((slug) => `/region/${slug}`),
+    ...slugs.map((slug) => `/business/${slug}`),
   ];
 
   const origin = canonicalSiteOrigin();

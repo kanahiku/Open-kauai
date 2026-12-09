@@ -353,7 +353,7 @@ function toStops(scheduled: Scheduled[], copy: PlanCopy, labels: ListingLabels):
         duration: durationLabel(item.minutes, copy),
       }),
       name: candidate.name,
-      href: `/business/${candidate.slug}/`,
+      href: `/business/${candidate.slug}`,
       photo: candidate.photo,
       meta: [candidate.area, candidate.kind].filter(Boolean).join(' · '),
       price: candidate.price,
@@ -363,7 +363,7 @@ function toStops(scheduled: Scheduled[], copy: PlanCopy, labels: ListingLabels):
       why: item.why,
       statusLabel: status.label,
       open: status.open,
-      directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${candidate.lat},${candidate.lng}`,
+      directionsUrl: `https://www.google.com/maps/dir?api=1&destination=${candidate.lat},${candidate.lng}`,
       distance: away !== undefined ? fillTemplate(copy.distanceTemplate ?? '', { miles: away.toFixed(1) }) : '',
     };
   });

@@ -105,6 +105,6 @@ console.log(`${FORCE ? 'Replaced' : 'Ensured'} document "${doc._id}".`);
 // The header button. Only added when the site settings have none yet, so an edit in the Studio is kept.
 await client
   .patch('siteSettings')
-  .setIfMissing({ askAction: { label: 'Ask Kauaʻi', href: '/plan/' } })
+  .setIfMissing({ askAction: { label: 'Ask Kauaʻi', href: '/plan' } })
   .commit();
 console.log('Ensured the header "Ask AI" button in site settings.');

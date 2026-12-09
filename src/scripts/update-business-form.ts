@@ -169,7 +169,7 @@ function bind(form: HTMLFormElement) {
       for (const item of photos) body.append('photos', item.file, item.file.name);
       body.set('turnstileToken', token);
 
-      const response = await fetch(form.dataset.endpoint ?? '/api/update-business/', {
+      const response = await fetch(form.dataset.endpoint ?? '/api/update-business', {
         method: 'POST',
         body,
         headers: { Accept: 'application/json' },

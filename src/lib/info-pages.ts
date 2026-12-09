@@ -182,7 +182,7 @@ export function buildOwnersPage(raw: RawOwners, stories: RawStory[]): OwnersPage
         line: [place, since].filter(Boolean).join(' · '),
         // The owner's own photo first, then the photo of their listing. Empty when there is neither.
         photo: imageUrl(story.photo, 640, 320) || imageUrl(business?.photo, 640, 320),
-        href: business?.slug ? `/business/${business.slug}/` : '',
+        href: business?.slug ? `/business/${business.slug}` : '',
       };
     });
   return {

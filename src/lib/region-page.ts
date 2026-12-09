@@ -100,7 +100,7 @@ function summarize(region: RawRegion & { title: string; slug: string }): RegionS
   const areas = (region.areas ?? []).filter((a): a is NonNullable<typeof a> => Boolean(a?.title));
   return {
     title: region.title,
-    href: `/region/${region.slug}/`,
+    href: `/region/${region.slug}`,
     tagline: region.tagline,
     places: areas.reduce((sum, area) => sum + (area.count ?? 0), 0),
     towns: areas.map((area) => area.title!),
@@ -194,7 +194,7 @@ export function buildRegionPage(
         ? fillTemplate(copy.shelfTitleTemplate, { section: sectionName, region: region.title })
         : sectionName,
       icon: SECTION_ICONS[section].shelf,
-      seeAllHref: `/${section}/?area=${areas.map((area) => area.slug).join(',')}`,
+      seeAllHref: `/${section}?area=${areas.map((area) => area.slug).join(',')}`,
       items: picked.map((entry) => entry.card),
     });
   }
@@ -217,7 +217,7 @@ export function buildRegionPage(
     shelves,
     others: usableRegions
       .filter((other) => other.slug !== slug)
-      .map((other) => ({ title: other.title, href: `/region/${other.slug}/` })),
+      .map((other) => ({ title: other.title, href: `/region/${other.slug}` })),
   };
 }
 

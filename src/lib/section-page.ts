@@ -140,7 +140,7 @@ export function buildSectionPage(copy: SectionCopy, businesses: RawSectionBusine
     types,
     areas,
     hasOwned: items.some((item) => item.owned),
-    mapHref: types.length === 1 ? `/map/?category=${encodeURIComponent(types[0].value)}` : '/map/',
+    mapHref: types.length === 1 ? `/map?category=${encodeURIComponent(types[0].value)}` : '/map',
   };
 }
 

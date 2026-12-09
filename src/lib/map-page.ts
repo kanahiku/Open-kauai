@@ -144,7 +144,7 @@ export function buildMapPage(copy: MapPageCopy, businesses: RawBusiness[], now: 
     items.push({
       id: business._id,
       name: business.name,
-      href: `/business/${business.slug}/`,
+      href: `/business/${business.slug}`,
       c: business.categoryId ?? '',
       s: business.section ?? '',
       a: business.areaId ?? '',

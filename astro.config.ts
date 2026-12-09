@@ -28,12 +28,12 @@ const isrBypassToken = process.env.ISR_BYPASS_TOKEN || 'dev-isr-bypass-token-32-
 
 export default defineConfig({
   output: 'server',
-  trailingSlash: 'always',
+  trailingSlash: 'never',
   adapter: vercel({
     isr: {
-      expiration: 60 * 5,
+      expiration: 60 * 60,
       bypassToken: isrBypassToken,
-      exclude: [/^\/api(\/|$)/, /^\/search(\/|$)/, /^\/update-your-business(\/|$)/, '/sitemap.xml', '/robots.txt'],
+      exclude: [/^\/api(\/|$)/, '/search', '/update-your-business', '/sitemap.xml', '/robots.txt'],
     },
   }),
 

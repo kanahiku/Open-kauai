@@ -51,7 +51,7 @@ export const GET: APIRoute = async ({ url }) => {
       ].filter((group) => group.items.length > 0),
       all: {
         label: copy.showAllLabel ? fillTemplate(copy.showAllLabel, { query: q }) : '',
-        href: `/search/?q=${encodeURIComponent(q)}${region ? `&region=${encodeURIComponent(region)}` : ''}`,
+        href: `/search?q=${encodeURIComponent(q)}${region ? `&region=${encodeURIComponent(region)}` : ''}`,
       },
     };
     return new Response(JSON.stringify(body), { headers });

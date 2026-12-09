@@ -1,6 +1,6 @@
 ---
 /**
- * /search/?q=kayak. Matching towns and businesses. Rendered per request. Never indexed: result
+ * /search?q=kayak. Matching towns and businesses. Rendered per request. Never indexed: result
  * pages for every possible query would only be thin duplicates.
  */
 import PageLayout from '~/layouts/PageLayout.astro';
@@ -30,7 +30,7 @@ const queryLabel = q || activeRegion?.title || '';
     <div class="site-frame flex flex-col gap-6 py-12 lg:py-12">
       {copy.title && <h1 class="type-h1 font-display text-teal-deep">{copy.title}</h1>}
       <form
-        action="/search/"
+        action="/search"
         method="get"
         role="search"
         data-search-suggest

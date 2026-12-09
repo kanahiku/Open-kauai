@@ -202,7 +202,7 @@ export function search(index: SearchIndex, query: string, now: Date, limit = 48,
       slug: place.slug,
       region: place.region ?? '',
       count: place.count ?? 0,
-      href: `/map/?area=${encodeURIComponent(place.slug)}`,
+      href: `/map?area=${encodeURIComponent(place.slug)}`,
     }));
 
   return { query, places, businesses: businesses.slice(0, limit), total: businesses.length };
