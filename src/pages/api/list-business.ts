@@ -7,14 +7,17 @@ import type { APIRoute } from 'astro';
 import { loadListingTowns } from '~/lib/info-pages';
 import {
   deliverSubmission,
+  emailSection,
+  emailShell,
   escapeHtml,
+  hoursTable,
   json,
   PhotoError,
   readPhoto,
   summaryTable,
   verifyTurnstile,
 } from '~/lib/forms-server';
-import { hoursSummary, readListing, validateListing } from '~/lib/listing-form';
+import { readListing, validateListing } from '~/lib/listing-form';
 
 export const prerender = false;
 
@@ -51,7 +54,7 @@ export const POST: APIRoute = async ({ request }) => {
     const businessType = input.businessTypeOther
       ? `${input.businessType}: ${input.businessTypeOther}`
       : input.businessType;
-    const { html, text } = summaryTable([
+    const details = summaryTable([
       ['Business name', input.businessName],
       ['Your name', input.contactName],
       ['Your email', input.contactEmail],
@@ -61,7 +64,6 @@ export const POST: APIRoute = async ({ request }) => {
       ['Street address', input.streetAddress],
       ['No storefront / we come to you', input.noStorefront ? 'Yes' : ''],
       ['Public phone', input.publicPhone],
-      ['Hours', hoursSummary(input.hours)],
       ['How to visit', input.howToVisit],
       ['Booking link', input.bookingLink],
       ['Website', input.website],
@@ -72,6 +74,14 @@ export const POST: APIRoute = async ({ request }) => {
       ['Good to know', input.goodToKnow],
       ['Confirmed', input.confirmed ? 'Yes' : ''],
     ]);
+
+    const hours = hoursTable(input.hours);
+    const html = emailShell(
+      'Listing request',
+      `${input.businessName} sent a new listing. Review it in the Studio before it goes live.`,
+      `${details.html}${emailSection('Working hours', hours.html)}`
+    );
+    const text = `Listing request\n\n${details.text}\n\nWorking hours\n${hours.text}`;
 
     const name = input.businessName;
     await deliverSubmission({
@@ -89,7 +99,7 @@ export const POST: APIRoute = async ({ request }) => {
         noStorefront: input.noStorefront,
         streetAddress: input.streetAddress,
         publicPhone: input.publicPhone,
-        hours: hoursSummary(input.hours),
+        hours: hours.text,
         howToVisit: input.howToVisit,
         bookingLink: input.bookingLink,
         website: input.website,
@@ -103,9 +113,9 @@ export const POST: APIRoute = async ({ request }) => {
         confirmed: input.confirmed,
       },
       inbox: {
-        subject: `New listing: ${name}`,
-        html: `<h2>New listing</h2>${html}`,
-        text: `New listing\n\n${text}`,
+        subject: `Listing request: ${name}`,
+        html,
+        text,
       },
       confirmation: {
         to: input.contactEmail,

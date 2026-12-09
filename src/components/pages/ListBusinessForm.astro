@@ -50,7 +50,9 @@ const smallButton =
       <h2 class={sectionTitle}>What kind of business is it?</h2>
 
       <fieldset class="flex flex-col">
-        <legend class={`${label} mb-2.5`}>Category <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></legend>
+        <legend class={`${label} mb-2.5`}
+          >Category <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></legend
+        >
         <div class="flex flex-wrap gap-2">
           {
             CATEGORIES.map((category) => (
@@ -65,7 +67,9 @@ const smallButton =
       </fieldset>
 
       <div class="flex flex-col gap-1.5">
-        <label for="knownFor" class={label}>Known for <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+        <label for="knownFor" class={label}
+          >Known for <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+        >
         <input
           id="knownFor"
           name="knownFor"
@@ -99,7 +103,9 @@ const smallButton =
       </div>
 
       <div data-address-wrap class="flex flex-col gap-1.5">
-        <label for="streetAddress" class={label}>Street address <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+        <label for="streetAddress" class={label}
+          >Street address <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+        >
         <input
           id="streetAddress"
           name="streetAddress"
@@ -120,7 +126,9 @@ const smallButton =
       </label>
 
       <div class="flex flex-col gap-1.5">
-        <label for="publicPhone" class={label}>Public phone <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+        <label for="publicPhone" class={label}
+          >Public phone <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+        >
         <input
           id="publicPhone"
           name="publicPhone"
@@ -139,7 +147,9 @@ const smallButton =
     <!-- When are you open? -->
     <fieldset class="flex flex-col gap-3 border-t border-line/70 pt-7">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <legend class={sectionTitle}>When are you open? <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></legend>
+        <legend class={sectionTitle}
+          >When are you open? <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></legend
+        >
         <button type="button" data-same-every-day class={smallButton}>Same every day</button>
       </div>
       <p class={hint}>Pick the open and close times for each day. Tick Closed for days you are not open.</p>
@@ -192,7 +202,9 @@ const smallButton =
       <h2 class={sectionTitle}>How do visitors come?</h2>
 
       <fieldset class="flex flex-col">
-        <legend class={`${label} mb-2.5`}>How to visit <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></legend>
+        <legend class={`${label} mb-2.5`}
+          >How to visit <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></legend
+        >
         <div class="flex flex-wrap gap-2">
           {
             HOW_TO_VISIT.map((option) => (
@@ -229,7 +241,9 @@ const smallButton =
     <div class="flex flex-col gap-3 border-t border-line/70 pt-7">
       <h2 class={sectionTitle}>Add a photo</h2>
       <div class="flex flex-col gap-1.5">
-        <label for="mainPhoto" class={label}>Main photo <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+        <label for="mainPhoto" class={label}
+          >Main photo <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+        >
         <input
           id="mainPhoto"
           name="mainPhoto"
@@ -355,7 +369,9 @@ const smallButton =
 
       <div class="grid gap-5 sm:grid-cols-2">
         <div class="flex flex-col gap-1.5">
-          <label for="businessName" class={label}>Business name <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+          <label for="businessName" class={label}
+            >Business name <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+          >
           <input
             id="businessName"
             name="businessName"
@@ -367,14 +383,18 @@ const smallButton =
           <p data-error="businessName" class={errorClass} hidden></p>
         </div>
         <div class="flex flex-col gap-1.5">
-          <label for="contactName" class={label}>Your name <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+          <label for="contactName" class={label}
+            >Your name <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+          >
           <input id="contactName" name="contactName" type="text" maxlength="120" autocomplete="name" class={control} />
           <p data-error="contactName" class={errorClass} hidden></p>
         </div>
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label for="contactEmail" class={label}>Your email <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+        <label for="contactEmail" class={label}
+          >Your email <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+        >
         <input
           id="contactEmail"
           name="contactEmail"

@@ -36,7 +36,9 @@ const errorClass = 'font-sans text-sm leading-5 text-[#9b2c2c]';
     class="flex flex-col gap-5 rounded-card border border-line bg-white p-6 shadow-card lg:p-8"
   >
     <div class="flex flex-col gap-2">
-      <label for="changes" class={label}>What would you like to change? <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+      <label for="changes" class={label}
+        >What would you like to change? <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+      >
       <textarea id="changes" name="changes" rows="6" maxlength="2000" aria-describedby="changes-hint" class={control}
       ></textarea>
       <p id="changes-hint" class={hint}>
@@ -69,7 +71,9 @@ const errorClass = 'font-sans text-sm leading-5 text-[#9b2c2c]';
 
     <div class="grid gap-5 sm:grid-cols-2">
       <div class="flex flex-col gap-1.5">
-        <label for="businessName" class={label}>Business name <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+        <label for="businessName" class={label}
+          >Business name <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+        >
         <input
           id="businessName"
           name="businessName"
@@ -82,14 +86,18 @@ const errorClass = 'font-sans text-sm leading-5 text-[#9b2c2c]';
         <p data-error="businessName" class={errorClass} hidden></p>
       </div>
       <div class="flex flex-col gap-1.5">
-        <label for="contactName" class={label}>Your name <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+        <label for="contactName" class={label}
+          >Your name <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+        >
         <input id="contactName" name="contactName" type="text" maxlength="120" autocomplete="name" class={control} />
         <p data-error="contactName" class={errorClass} hidden></p>
       </div>
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <label for="contactEmail" class={label}>Your email <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label>
+      <label for="contactEmail" class={label}
+        >Your email <span class="ml-0.5 text-[#c53030]" aria-hidden="true">*</span></label
+      >
       <input id="contactEmail" name="contactEmail" type="email" maxlength="254" autocomplete="email" class={control} />
       <p data-error="contactEmail" class={errorClass} hidden></p>
     </div>

@@ -6,6 +6,7 @@
 import type { APIRoute } from 'astro';
 import {
   deliverSubmission,
+  emailShell,
   escapeHtml,
   json,
   PhotoError,
@@ -59,13 +60,19 @@ export const POST: APIRoute = async ({ request }) => {
       return json({ ok: false, error: 'Spam check failed. Please try again.' }, 400);
     }
 
-    const { html, text } = summaryTable([
+    const details = summaryTable([
       ['Business name', input.businessName],
       ['Your name', input.contactName],
       ['Your email', input.contactEmail],
       ['What to change', input.changes],
       ['Photos attached', photos.length ? String(photos.length) : ''],
     ]);
+    const html = emailShell(
+      'Update request',
+      `${input.businessName} sent an update. Review it and make the change in the Studio.`,
+      details.html
+    );
+    const text = `Update request\n\n${details.text}`;
 
     const name = input.businessName;
     await deliverSubmission({
@@ -80,9 +87,9 @@ export const POST: APIRoute = async ({ request }) => {
         changes: input.changes,
       },
       inbox: {
-        subject: `Update: ${name}`,
-        html: `<h2>Business update</h2>${html}`,
-        text: `Business update\n\n${text}`,
+        subject: `Update request: ${name}`,
+        html,
+        text,
       },
       confirmation: {
         to: input.contactEmail,

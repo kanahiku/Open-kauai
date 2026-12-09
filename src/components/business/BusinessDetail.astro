@@ -85,7 +85,7 @@ const hasMobileBar = Boolean((actions.phone && copy.callLabel) || (actions.booki
       <div class="relative h-[210px] overflow-hidden bg-teal-wash lg:h-full">
         <Image
           src={hero?.src ?? placeholderPhoto}
-          alt={hero?.alt ?? ''}
+          alt={hero?.alt || page.name}
           layout="cover"
           loading="eager"
           fetchpriority="high"
@@ -103,7 +103,7 @@ const hasMobileBar = Boolean((actions.phone && copy.callLabel) || (actions.booki
           >
             {side.map((photo) => (
               <div class="relative overflow-hidden bg-teal-wash">
-                <Image src={photo.src} alt={photo.alt} layout="cover" class="size-full object-cover" />
+                <Image src={photo.src} alt={photo.alt || page.name} layout="cover" class="size-full object-cover" />
               </div>
             ))}
           </div>

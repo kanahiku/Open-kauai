@@ -48,7 +48,7 @@ const { popover, label } = data;
                 >
                   <Image
                     src={row.photo || placeholderPhoto}
-                    alt=""
+                    alt={row.name}
                     layout="none"
                     class="size-14 shrink-0 rounded-sm object-cover"
                   />
@@ -120,7 +120,7 @@ const { popover, label } = data;
           >
             <Image
               src={popover.photo || placeholderPhoto}
-              alt=""
+              alt={popover.name}
               layout="none"
               class="size-[72px] shrink-0 rounded-md object-cover"
             />

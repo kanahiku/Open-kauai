@@ -24,7 +24,7 @@ const placeholderShort = (hero.searchPlaceholder ?? '').split(/,\s*like\b/i)[0].
     hero.image && (
       <Image
         src={hero.image}
-        alt=""
+        alt={hero.title || 'Kauaʻi, Hawaiʻi'}
         layout="cover"
         loading="eager"
         class="absolute inset-0 -z-20 size-full object-cover"

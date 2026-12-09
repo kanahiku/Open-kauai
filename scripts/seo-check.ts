@@ -1,7 +1,7 @@
 /**
  * SEO Check Script
  * Validates: titles, H1s, canonicals, alt text, schema, status codes, sitemap
- * 
+ *
  * Usage: npm run seo:check
  * Run after build to check the production output.
  */
@@ -44,7 +44,11 @@ function checkHtmlFile(filePath: string) {
   if (!titleMatch || !titleMatch[1].trim()) {
     issues.push({ file: relativePath, issue: 'Missing or empty <title> tag', severity: 'error' });
   } else if (titleMatch[1].length > 70) {
-    issues.push({ file: relativePath, issue: `Title too long (${titleMatch[1].length} chars, max 70)`, severity: 'warning' });
+    issues.push({
+      file: relativePath,
+      issue: `Title too long (${titleMatch[1].length} chars, max 70)`,
+      severity: 'warning',
+    });
   }
 
   // Check for meta description
@@ -52,7 +56,11 @@ function checkHtmlFile(filePath: string) {
   if (!descMatch || !descMatch[1].trim()) {
     issues.push({ file: relativePath, issue: 'Missing or empty meta description', severity: 'error' });
   } else if (descMatch[1].length > 160) {
-    issues.push({ file: relativePath, issue: `Description too long (${descMatch[1].length} chars, max 160)`, severity: 'warning' });
+    issues.push({
+      file: relativePath,
+      issue: `Description too long (${descMatch[1].length} chars, max 160)`,
+      severity: 'warning',
+    });
   }
 
   // Check for H1
@@ -68,7 +76,11 @@ function checkHtmlFile(filePath: string) {
   if (!canonicalMatch) {
     issues.push({ file: relativePath, issue: 'Missing canonical link', severity: 'warning' });
   } else if (canonicalMatch[1].includes('localhost') || canonicalMatch[1].includes('vercel.app')) {
-    issues.push({ file: relativePath, issue: `Canonical points to non-production URL: ${canonicalMatch[1]}`, severity: 'error' });
+    issues.push({
+      file: relativePath,
+      issue: `Canonical points to non-production URL: ${canonicalMatch[1]}`,
+      severity: 'error',
+    });
   }
 
   // Check images for alt text
@@ -103,7 +115,11 @@ function checkHtmlFile(filePath: string) {
   // Check for staging/localhost links
   const stagingLinks = content.match(/href=["'][^"']*(localhost|\.vercel\.app|staging)[^"']*["']/gi);
   if (stagingLinks) {
-    issues.push({ file: relativePath, issue: `Found staging/localhost links: ${stagingLinks.length} occurrences`, severity: 'error' });
+    issues.push({
+      file: relativePath,
+      issue: `Found staging/localhost links: ${stagingLinks.length} occurrences`,
+      severity: 'error',
+    });
   }
 }
 
@@ -111,7 +127,7 @@ function checkSitemap() {
   try {
     const sitemapPath = join(DIST_DIR, 'sitemap.xml');
     const content = readFileSync(sitemapPath, 'utf-8');
-    
+
     // Check for localhost URLs
     if (content.includes('localhost') || content.includes('vercel.app')) {
       issues.push({ file: 'sitemap.xml', issue: 'Sitemap contains non-production URLs', severity: 'error' });
@@ -133,11 +149,11 @@ function checkRobots() {
   try {
     const robotsPath = join(DIST_DIR, 'robots.txt');
     const content = readFileSync(robotsPath, 'utf-8');
-    
+
     if (!content.includes('Sitemap:')) {
       issues.push({ file: 'robots.txt', issue: 'robots.txt missing Sitemap reference', severity: 'warning' });
     }
-    
+
     if (content.includes('Disallow: /') && !content.includes('Disallow: /api')) {
       issues.push({ file: 'robots.txt', issue: 'robots.txt may be blocking all pages', severity: 'warning' });
     }
@@ -154,8 +170,8 @@ checkSitemap();
 checkRobots();
 
 // Report results
-const errors = issues.filter(i => i.severity === 'error');
-const warnings = issues.filter(i => i.severity === 'warning');
+const errors = issues.filter((i) => i.severity === 'error');
+const warnings = issues.filter((i) => i.severity === 'warning');
 
 if (errors.length > 0) {
   console.log('\n❌ ERRORS:\n');

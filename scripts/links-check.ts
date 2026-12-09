@@ -1,7 +1,7 @@
 /**
  * Links Check Script
  * Finds: 404s, staging/localhost links, redirect chains
- * 
+ *
  * Usage: npm run links:check
  * Run after build to validate all internal links.
  */
@@ -21,14 +21,7 @@ const DIST_DIR = './dist';
 const allPages = new Set<string>();
 
 // Patterns to flag
-const STAGING_PATTERNS = [
-  /localhost/i,
-  /127\.0\.0\.1/i,
-  /\.vercel\.app/i,
-  /staging\./i,
-  /preview\./i,
-  /dev\./i,
-];
+const STAGING_PATTERNS = [/localhost/i, /127\.0\.0\.1/i, /\.vercel\.app/i, /staging\./i, /preview\./i, /dev\./i];
 
 function walkDir(dir: string, callback: (file: string) => void) {
   try {
@@ -75,13 +68,17 @@ function checkHtmlFile(filePath: string) {
 
   // Find all href attributes
   const hrefMatches = content.matchAll(/href=["']([^"']+)["']/gi);
-  
+
   for (const match of hrefMatches) {
     const href = match[1];
-    
+
     // Skip anchors, mailto, tel, javascript
-    if (href.startsWith('#') || href.startsWith('mailto:') || 
-        href.startsWith('tel:') || href.startsWith('javascript:')) {
+    if (
+      href.startsWith('#') ||
+      href.startsWith('mailto:') ||
+      href.startsWith('tel:') ||
+      href.startsWith('javascript:')
+    ) {
       continue;
     }
 
@@ -92,7 +89,7 @@ function checkHtmlFile(filePath: string) {
           file: relativePath,
           link: href,
           issue: `Link contains staging/development URL`,
-          severity: 'error'
+          severity: 'error',
         });
         break;
       }
@@ -101,7 +98,7 @@ function checkHtmlFile(filePath: string) {
     // Check internal links
     if (href.startsWith('/') && !href.startsWith('//')) {
       const normalizedLink = normalizeLink(href);
-      
+
       // Check if the page exists
       if (!allPages.has(normalizedLink)) {
         // Check if it's a file (like PDF, image)
@@ -111,7 +108,7 @@ function checkHtmlFile(filePath: string) {
             file: relativePath,
             link: href,
             issue: `Broken internal link (page not found)`,
-            severity: 'error'
+            severity: 'error',
           });
         }
       }
@@ -123,7 +120,7 @@ function checkHtmlFile(filePath: string) {
         file: relativePath,
         link: href,
         issue: `Non-HTTPS external link`,
-        severity: 'warning'
+        severity: 'warning',
       });
     }
   }
@@ -132,14 +129,14 @@ function checkHtmlFile(filePath: string) {
   const srcMatches = content.matchAll(/src=["']([^"']+)["']/gi);
   for (const match of srcMatches) {
     const src = match[1];
-    
+
     for (const pattern of STAGING_PATTERNS) {
       if (pattern.test(src)) {
         issues.push({
           file: relativePath,
           link: src,
           issue: `Image source contains staging/development URL`,
-          severity: 'error'
+          severity: 'error',
         });
         break;
       }
@@ -158,12 +155,12 @@ console.log(`Found ${allPages.size} pages in dist/\n`);
 walkDir(DIST_DIR, checkHtmlFile);
 
 // Report results
-const errors = issues.filter(i => i.severity === 'error');
-const warnings = issues.filter(i => i.severity === 'warning');
+const errors = issues.filter((i) => i.severity === 'error');
+const warnings = issues.filter((i) => i.severity === 'warning');
 
 // Group by issue type
-const brokenLinks = errors.filter(i => i.issue.includes('Broken'));
-const stagingLinks = errors.filter(i => i.issue.includes('staging'));
+const brokenLinks = errors.filter((i) => i.issue.includes('Broken'));
+const stagingLinks = errors.filter((i) => i.issue.includes('staging'));
 
 if (brokenLinks.length > 0) {
   console.log('\n❌ BROKEN LINKS:\n');

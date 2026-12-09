@@ -13,7 +13,7 @@
  *   FROM_EMAIL            Sender, on a domain verified in Resend
  */
 import { getSanityWriteClient } from '~/lib/sanity/writeClient';
-import { isEmail, MAX_PHOTO_BYTES } from '~/lib/listing-form';
+import { isEmail, MAX_PHOTO_BYTES, timeLabel, type DayHours } from '~/lib/listing-form';
 
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RESEND_URL = 'https://api.resend.com/emails';
@@ -74,17 +74,53 @@ export const escapeHtml = (value: string) =>
     (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char
   );
 
+const LABEL_CELL =
+  'padding:7px 18px 7px 0;vertical-align:top;color:#4a5a60;font-size:14px;line-height:20px;white-space:nowrap;border-bottom:1px solid #e6ecee';
+const VALUE_CELL =
+  'padding:7px 0;vertical-align:top;color:#1d2b30;font-size:15px;line-height:20px;white-space:pre-wrap;border-bottom:1px solid #e6ecee';
+
 /** Rows for the email body. Empty answers are left out so the email stays short. */
 export function summaryTable(rows: [string, string][]): { html: string; text: string } {
   const filled = rows.filter(([, value]) => value);
-  const html = `<table cellpadding="6">${filled
+  const html = `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%">${filled
     .map(
       ([label, value]) =>
-        `<tr><td valign="top"><strong>${escapeHtml(label)}</strong></td><td valign="top" style="white-space:pre-wrap">${escapeHtml(value)}</td></tr>`
+        `<tr><td style="${LABEL_CELL}">${escapeHtml(label)}</td><td style="${VALUE_CELL}">${escapeHtml(value)}</td></tr>`
     )
     .join('')}</table>`;
   const text = filled.map(([label, value]) => `${label}: ${value}`).join('\n');
   return { html, text };
+}
+
+/** The working hours as their own small table, one row per day. */
+export function hoursTable(hours: DayHours[]): { html: string; text: string } {
+  const lines = hours.map((day) => ({
+    label: day.label,
+    value: day.closed ? 'Closed' : `${timeLabel(day.opens)} – ${timeLabel(day.closes)}`,
+    closed: day.closed,
+  }));
+  const html = `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%">${lines
+    .map(
+      (line) =>
+        `<tr><td style="${LABEL_CELL}">${escapeHtml(line.label)}</td><td style="${VALUE_CELL}${line.closed ? 'color:#8a9aa0;' : ''}">${escapeHtml(line.value)}</td></tr>`
+    )
+    .join('')}</table>`;
+  const text = lines.map((line) => `${line.label}: ${line.value}`).join('\n');
+  return { html, text };
+}
+
+/** Wraps an email in a simple, readable layout: a title, a short line of intro, then the content. */
+export function emailShell(title: string, intro: string, body: string): string {
+  return `<div style="font-family:Arial,Helvetica,sans-serif;color:#1d2b30;max-width:640px">
+<h2 style="font-size:20px;line-height:26px;margin:0 0 4px;color:#0b5566">${escapeHtml(title)}</h2>
+<p style="font-size:14px;line-height:20px;margin:0 0 20px;color:#4a5a60">${escapeHtml(intro)}</p>
+${body}
+</div>`;
+}
+
+/** A labelled section inside an email, such as "Working hours". */
+export function emailSection(title: string, body: string): string {
+  return `<h3 style="font-size:15px;line-height:22px;margin:26px 0 8px;color:#0b5566">${escapeHtml(title)}</h3>${body}`;
 }
 
 /** NOTIFY_EMAIL can list several addresses, separated by commas, semicolons, or spaces. */

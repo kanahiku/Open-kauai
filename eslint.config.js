@@ -61,6 +61,16 @@ export default [
     },
   },
   {
-    ignores: ['dist', '.vercel', '.cache', 'node_modules', '.github', 'types.generated.d.ts', '.astro', 'services/forms', 'studio'],
+    ignores: [
+      'dist',
+      '.vercel',
+      '.cache',
+      'node_modules',
+      '.github',
+      'types.generated.d.ts',
+      '.astro',
+      'services/forms',
+      'studio',
+    ],
   },
 ];

@@ -1,0 +1,52 @@
+name: CI
+
+# Merge gate for every PR and every push to main (SOP: Automated checks).
+# Runs the same commands you run locally: lint, types, formatting, file size, the production
+# dependency audit, and a production build.
+#
+# The SEO and link checks (`npm run seo:check`, `npm run links:check`) are not run here. This site
+# renders pages on the server (ISR), so the build output has no HTML to scan. Run them against the
+# live URL after a release instead, or add a prerender step first.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, types, size, build, audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The build reads page content from Sanity. Sanity project IDs and the dataset name are public,
+    # so they are not secrets. Without them the build queries a placeholder project and fails.
+    env:
+      SANITY_PROJECT_ID: i1q8kcrm
+      SANITY_DATASET: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, types, formatting, file size
+        run: npm run check
+
+      - name: Dependency audit (production, high and critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Build
+        run: npm run build
