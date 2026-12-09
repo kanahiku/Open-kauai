@@ -76,7 +76,10 @@ export function initSectionList(root: HTMLElement): void {
     if (state.owned) next.set('owned', '1');
     if (state.sort !== 'open') next.set('sort', state.sort);
     const query = next.toString();
-    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+    const target = `${window.location.pathname}${query ? `?${query}` : ''}`;
+    if (target !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(window.history.state, '', target);
+    }
   }
 
   function syncControls() {
