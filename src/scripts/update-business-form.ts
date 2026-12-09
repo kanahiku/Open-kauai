@@ -124,6 +124,7 @@ function bind(form: HTMLFormElement) {
       }
     } finally {
       busy = false;
+      submit.disabled = false;
       photoStatus?.setAttribute('hidden', '');
       renderList();
       refresh();
