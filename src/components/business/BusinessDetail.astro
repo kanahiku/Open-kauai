@@ -39,9 +39,10 @@ const frameIsland = MAP_FRAME.island;
 const eyebrow = 'font-display text-[13px] leading-4 tracking-[1.6px] uppercase';
 const button =
   'flex w-full items-center justify-center gap-2 rounded-pill border border-line bg-white px-5 py-3 font-sans text-sm leading-5 font-semibold text-teal-deep transition-colors hover:border-teal hover:bg-teal-wash';
+const hasMobileBar = Boolean((actions.phone && copy.callLabel) || (actions.bookingUrl && actions.bookingLabel));
 ---
 
-<article>
+<article class:list={[hasMobileBar && 'pb-20 lg:pb-0']}>
   <div class="site-frame pt-4">
     <nav aria-label="Breadcrumb">
       <ol class="font-display text-[13px] leading-4 tracking-[1.6px] text-teal/60 uppercase">
@@ -86,6 +87,8 @@ const button =
           src={hero?.src ?? placeholderPhoto}
           alt={hero?.alt ?? ''}
           layout="cover"
+          loading="eager"
+          fetchpriority="high"
           class="size-full object-cover"
         />
       </div>
@@ -341,6 +344,13 @@ const button =
           </div>
         )
       }
+
+      <a
+        href={`/update-your-business/?business=${encodeURIComponent(page.slug)}`}
+        class="px-2 font-sans text-sm leading-5 font-semibold text-teal underline-offset-2 hover:underline"
+      >
+        Update your business
+      </a>
     </aside>
   </div>
 
@@ -358,6 +368,47 @@ const button =
           </ul>
         </div>
       </section>
+    )
+  }
+
+  {
+    hasMobileBar && (
+      <div
+        class="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white/95 px-4 py-3 shadow-popover backdrop-blur-sm lg:hidden"
+        style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));"
+      >
+        {actions.phone && copy.callLabel && (
+          <a
+            href={actions.phone.href}
+            class="flex flex-1 items-center justify-center gap-2 rounded-pill border border-line bg-white px-4 py-3 font-sans text-sm leading-5 font-semibold text-teal-deep transition-colors hover:border-teal hover:bg-teal-wash"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+            {copy.callLabel}
+          </a>
+        )}
+        {actions.bookingUrl && actions.bookingLabel && (
+          <a
+            href={actions.bookingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex flex-1 items-center justify-center rounded-pill bg-teal px-4 py-3 font-sans text-sm leading-5 font-semibold text-white transition-colors hover:bg-teal-deep"
+          >
+            {actions.bookingLabel}
+          </a>
+        )}
+      </div>
     )
   }
 

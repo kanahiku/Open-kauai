@@ -42,7 +42,12 @@ const fonts = brandFontConfig();
     {fonts.map((font) => <Font cssVariable={font.cssVariable} preload={font.preload} />)}
     <CustomStyles />
     <ApplyColorMode />
-    <Metadata {...metadata} siteName={settings.siteName} siteDescription={settings.description} />
+    <Metadata
+      {...metadata}
+      siteName={settings.siteName}
+      siteDescription={settings.description}
+      defaultOgImage={settings.defaultOgImage}
+    />
     <SiteVerification />
     <Analytics />
     <JsonLd settings={settings} schemaOverride={metadata.schemaOverride} />
@@ -81,7 +86,7 @@ const fonts = brandFontConfig();
     <script
       is:inline
       async
-      src="https://widget.seedinternaldev.xyz/v1/loader.js"
+      src={import.meta.env.PUBLIC_CHAT_WIDGET_SRC || 'https://widget.seedinternaldev.xyz/v1/loader.js'}
       data-site-id="site_deb84b2b04a43e136a252ab3"
       data-site-key="vk_QuohPnrzxDY1TN4K4NhfOnJxC5OfQcbCQf0Cfm8pvjM"></script>
     <script>

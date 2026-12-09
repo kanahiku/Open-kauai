@@ -15,6 +15,8 @@ interface ImportMetaEnv {
   readonly AI_BASE_URL?: string;
   readonly ISR_BYPASS_TOKEN?: string;
   readonly SANITY_REVALIDATE_SECRET?: string;
+  readonly PUBLIC_TURNSTILE_SITE_KEY?: string;
+  readonly PUBLIC_CHAT_WIDGET_SRC?: string;
 }
 
 interface ImportMeta {

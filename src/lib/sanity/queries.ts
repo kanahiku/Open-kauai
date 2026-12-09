@@ -43,7 +43,8 @@ export const SITE_SETTINGS_QUERY = `*[_id == "siteSettings"][0] {
   socialLinks,
   notFoundTitle,
   notFoundBody,
-  notFoundLinkLabel
+  notFoundLinkLabel,
+  "defaultOgImage": *[_id == "homePage"][0].heroImage ${IMAGE}
 }`;
 
 export const HOME_PAGE_QUERY = `*[_id == "homePage"][0] {
@@ -305,28 +306,10 @@ export const FOR_BUSINESSES_QUERY = `*[_id == "forBusinessesPage"][0]{
   title,
   lede,
   heroImages[] ${IMAGE},
-  heroCaption,
-  formTitle,
-  businessNameLabel,
-  townLabel,
-  townPlaceholder,
-  roleLabel,
-  roles,
-  emailLabel,
-  ownershipLabel,
-  ownershipPlaceholder,
-  confirmText,
-  submitLabel,
-  sendingLabel,
-  successTitle,
-  successBody,
-  errorMessage,
-  invalidMessage,
-  nextTitle,
-  nextSteps
+  heroCaption
 }`;
 
-/** Towns for the claim form's select, and the name/town of a listing to prefill from ?business=. */
+/** Towns for the listing form's select (areas that have listed businesses). */
 export const AREAS_QUERY = `*[_type == "area" && count(*[_type == "business" && listed != false && references(^._id)]) > 0] | order(title asc){
   _id, title, "slug": slug.current
 }`;
@@ -467,12 +450,18 @@ export const SEARCH_INDEX_QUERY = `{
   "businesses": *[_type == "business" && listed != false] {
     ${BUSINESS_FIELDS},
     "categoryTitle": category->title,
-    "section": category->section
+    "section": category->section,
+    "regionSlug": *[_type == "region" && references(^.area._ref)][0].slug.current
   },
   "places": *[_type == "area"] {
     "slug": slug.current,
     title,
     "region": *[_type == "region" && references(^._id)][0].title,
+    "regionSlug": *[_type == "region" && references(^._id)][0].slug.current,
     "count": count(*[_type == "business" && listed != false && references(^._id)])
+  },
+  "regions": *[_type == "region"] | order(order asc, title asc) {
+    "slug": slug.current,
+    title
   }
 }`;

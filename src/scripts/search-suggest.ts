@@ -36,6 +36,7 @@ function attach(form: HTMLFormElement) {
   if (form.dataset.suggest) return;
   form.dataset.suggest = '1';
   const input = form.querySelector<HTMLInputElement>('input[name="q"]');
+  const regionSelect = form.querySelector<HTMLSelectElement>('select[name="region"]');
   if (!input) return;
 
   const id = `search-suggest-${++counter}`;
@@ -134,7 +135,10 @@ function attach(form: HTMLFormElement) {
     controller?.abort();
     controller = new AbortController();
     try {
-      const response = await fetch(`/api/search.json?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+      const region = regionSelect?.value.trim() ?? '';
+      const params = new URLSearchParams({ q });
+      if (region) params.set('region', region);
+      const response = await fetch(`/api/search.json?${params.toString()}`, { signal: controller.signal });
       if (!response.ok) return close();
       const payload = (await response.json()) as Payload;
       if (input.value.trim() === q) render(payload);
@@ -142,6 +146,10 @@ function attach(form: HTMLFormElement) {
       // Aborted or offline: leave the form to submit normally.
     }
   };
+
+  regionSelect?.addEventListener('change', () => {
+    if (input.value.trim().length >= 2) request();
+  });
 
   input.addEventListener('input', () => {
     window.clearTimeout(timer);

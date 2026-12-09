@@ -2,15 +2,17 @@
  * Open Kauaʻi Sanity schema.
  * Singletons: siteSettings, homePage, mapPage, planPage, businessPage, aboutPage, ownersPage, forBusinessesPage, regionPage,
  * searchPage. Documents: sectionPage (one per section), business, category, area, region, ownerStory,
- * claimRequest, guide.
+ * claimRequest, listingSubmission, businessUpdate, guide.
  * Object: openingHours. Add new types here and list them in `schemaTypes`.
  */
 import { aboutPage } from './documents/aboutPage';
 import { area } from './documents/area';
 import { business } from './documents/business';
 import { businessPage } from './documents/businessPage';
+import { businessUpdate } from './documents/businessUpdate';
 import { category } from './documents/category';
 import { claimRequest } from './documents/claimRequest';
+import { listingSubmission } from './documents/listingSubmission';
 import { forBusinessesPage } from './documents/forBusinessesPage';
 import { guide } from './documents/guide';
 import { homePage } from './documents/homePage';
@@ -43,6 +45,8 @@ export const schemaTypes = [
   business,
   ownerStory,
   claimRequest,
+  listingSubmission,
+  businessUpdate,
   guide,
   openingHours,
 ];

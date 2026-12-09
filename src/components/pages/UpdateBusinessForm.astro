@@ -1,0 +1,128 @@
+---
+/**
+ * "Update your business" form (/update-your-business/). Small and simple: it emails the team and sends the
+ * sender a confirmation. The script (`scripts/update-business-form.ts`) checks the answers and posts the form
+ * to /api/update-business/ as a multipart request. Nothing on the site changes from here.
+ */
+import { UPDATE_MAX_PHOTOS } from '~/lib/listing-form';
+
+interface Props {
+  /** The business name to fill in when the form is opened from a business page. */
+  prefillName?: string;
+}
+
+const { prefillName = '' } = Astro.props;
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
+const errorText = 'Something went wrong. Please try again.';
+
+const label = 'font-display text-[12px] leading-4 tracking-[1.4px] text-teal uppercase';
+const hint = 'font-serif text-[14px] leading-5 text-muted';
+const control =
+  'w-full rounded-[10px] border border-line bg-white px-3.5 py-2.5 font-serif text-[16px] leading-6 text-ink placeholder:text-muted/70 focus:border-teal focus:outline-2 focus:outline-offset-2 focus:outline-sky';
+const errorClass = 'font-sans text-sm leading-5 text-[#9b2c2c]';
+---
+
+<section data-update-business class="flex flex-col gap-6">
+  <form
+    data-update-business-form
+    method="post"
+    action="/api/update-business/"
+    novalidate
+    data-endpoint="/api/update-business/"
+    data-error-text={errorText}
+    data-max-photos={UPDATE_MAX_PHOTOS}
+    data-turnstile-sitekey={turnstileSiteKey}
+    data-turnstile-action="update-business"
+    class="flex flex-col gap-5 rounded-card border border-line bg-white p-6 shadow-card lg:p-8"
+  >
+    <div class="flex flex-col gap-2">
+      <label for="changes" class={label}>What would you like to change?</label>
+      <textarea id="changes" name="changes" rows="6" maxlength="2000" aria-describedby="changes-hint" class={control}
+      ></textarea>
+      <p id="changes-hint" class={hint}>
+        Tell us what to update, for example new hours, a new phone number or a new photo
+      </p>
+      <p data-error="changes" class={errorClass} hidden></p>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <label for="photos" class={label}
+        >Upload images <span class="ml-2 font-sans text-xs tracking-normal text-muted normal-case">Optional</span
+        ></label
+      >
+      <input
+        id="photos"
+        name="photos"
+        type="file"
+        multiple
+        accept="image/jpeg,image/png"
+        data-photo-input
+        class="font-sans text-sm text-ink file:mr-4 file:cursor-pointer file:rounded-pill file:border-0 file:bg-tint file:px-4 file:py-2.5 file:font-sans file:text-sm file:font-semibold file:text-teal-deep hover:file:bg-teal-wash"
+      />
+      <p class={hint}>
+        Up to {UPDATE_MAX_PHOTOS} photos. JPG or PNG, max 10 MB each. Large photos are resized before they are sent.
+      </p>
+      <p data-photo-status class="font-sans text-sm text-muted" hidden>Preparing photos…</p>
+      <ul data-photo-list class="grid gap-3 sm:grid-cols-2"></ul>
+      <p data-error="photos" class={errorClass} hidden></p>
+    </div>
+
+    <div class="grid gap-6 sm:grid-cols-2">
+      <div class="flex flex-col gap-2">
+        <label for="businessName" class={label}>Business name</label>
+        <input
+          id="businessName"
+          name="businessName"
+          type="text"
+          maxlength="120"
+          value={prefillName}
+          autocomplete="organization"
+          class={control}
+        />
+        <p data-error="businessName" class={errorClass} hidden></p>
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="contactName" class={label}>Your name</label>
+        <input id="contactName" name="contactName" type="text" maxlength="120" autocomplete="name" class={control} />
+        <p data-error="contactName" class={errorClass} hidden></p>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="contactEmail" class={label}>Your email</label>
+      <input id="contactEmail" name="contactEmail" type="email" maxlength="254" autocomplete="email" class={control} />
+      <p data-error="contactEmail" class={errorClass} hidden></p>
+    </div>
+
+    <div data-turnstile class="empty:hidden"></div>
+
+    <p data-form-error role="alert" class={`${errorClass} font-semibold`} hidden>{errorText}</p>
+    <p data-status role="status" class="font-sans text-sm text-muted" hidden>Sending…</p>
+
+    <div>
+      <button
+        type="submit"
+        data-submit
+        class="w-fit rounded-pill bg-teal px-6 py-3.5 font-sans text-sm leading-5 font-semibold text-white transition-colors hover:bg-teal-deep disabled:cursor-wait disabled:opacity-70"
+      >
+        Send
+      </button>
+    </div>
+  </form>
+
+  <div
+    data-done
+    hidden
+    role="status"
+    class="flex flex-col gap-3 rounded-card border border-line bg-white p-6 shadow-card lg:p-10"
+  >
+    <h2 class="type-h2 font-display text-teal-deep">Thank you</h2>
+    <p class="font-serif text-[18px] leading-7 text-ink">
+      Thanks, we got your update. We’ll be in touch if we need anything else.
+    </p>
+  </div>
+</section>
+
+<script>
+  import '~/scripts/update-business-form';
+</script>

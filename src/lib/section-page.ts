@@ -94,10 +94,14 @@ function tally(entries: { value: string; label: string }[]): FilterOption[] {
 export function buildSectionPage(copy: SectionCopy, businesses: RawSectionBusiness[], now: Date): SectionPageContent {
   const cards = businesses
     .map((business) => ({ business, card: toCard(business, now) }))
-    .filter((entry): entry is { business: RawSectionBusiness; card: ListingCardData } => entry.card !== undefined);
+    .filter((entry): entry is { business: RawSectionBusiness; card: ListingCardData } => entry.card !== undefined)
+    .sort((a, b) => a.card.name.localeCompare(b.card.name, 'en', { sensitivity: 'base' }));
 
-  // Open first, then A to Z. The query already orders by name.
-  const openFirst = [...cards].sort((a, b) => Number(b.card.open) - Number(a.card.open));
+  // Open first, then A to Z (case-insensitive).
+  const openFirst = [...cards].sort(
+    (a, b) =>
+      Number(b.card.open) - Number(a.card.open) || a.card.name.localeCompare(b.card.name, 'en', { sensitivity: 'base' })
+  );
   const rankOpen = new Map(openFirst.map((entry, index) => [entry.business._id, index]));
   const rankName = new Map(cards.map((entry, index) => [entry.business._id, index]));
 

@@ -50,6 +50,8 @@ export const structure = (S: StructureBuilder) =>
       S.documentTypeListItem('region').title('Regions'),
       S.documentTypeListItem('ownerStory').title('Owner stories'),
       S.divider(),
+      S.documentTypeListItem('listingSubmission').title('Listing submissions'),
+      S.documentTypeListItem('businessUpdate').title('Business updates'),
       S.documentTypeListItem('claimRequest').title('Claim requests'),
       S.documentTypeListItem('guide').title('Guides'),
     ]);

@@ -8,6 +8,7 @@ import type { HomeContent } from '~/lib/home';
 import { assetUrl } from '~/utils/assets';
 import searchIcon from '~/assets/icons/search.svg';
 import mapPinIcon from '~/assets/icons/map-pin.svg';
+import caretDown from '~/assets/icons/caret-down.svg';
 
 interface Props {
   hero: HomeContent['hero'];
@@ -96,10 +97,25 @@ const placeholderShort = (hero.searchPlaceholder ?? '').split(/,\s*like\b/i)[0].
           <>
             <span class="mx-3 h-px bg-line md:hidden" aria-hidden="true" />
             <span class="hidden h-8 w-px bg-line md:block" aria-hidden="true" />
-            <span class="flex items-center gap-3 px-3 py-3.5 font-sans text-[15px] whitespace-nowrap md:gap-2.5 md:px-6 md:py-0 md:text-sm">
+            <label class="relative flex items-center gap-2.5 px-3 py-3.5 font-sans text-[15px] md:px-4 md:py-0 md:text-sm">
               <img src={assetUrl(mapPinIcon)} alt="" class="size-5 shrink-0" />
-              {hero.searchLocationLabel}
-            </span>
+              <span class="sr-only">Region</span>
+              <select
+                name="region"
+                class="cursor-pointer appearance-none bg-transparent pr-6 font-sans text-[15px] text-ink focus:outline-none md:text-sm"
+              >
+                <option value="">{hero.searchLocationLabel}</option>
+                {hero.regions.map((region) => (
+                  <option value={region.slug}>{region.title}</option>
+                ))}
+              </select>
+              <img
+                src={assetUrl(caretDown)}
+                alt=""
+                aria-hidden="true"
+                class="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 md:right-4"
+              />
+            </label>
           </>
         )
       }

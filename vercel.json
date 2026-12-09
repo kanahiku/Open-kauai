@@ -25,6 +25,14 @@
         {
           "type": "host",
           "value": "www.openkauai.org"
+        },
+        {
+          "type": "host",
+          "value": "gohawaiilocal.com"
+        },
+        {
+          "type": "host",
+          "value": "www.gohawaiilocal.com"
         }
       ],
       "headers": [
@@ -46,6 +54,10 @@
     {
       "source": "/(.*)",
       "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"

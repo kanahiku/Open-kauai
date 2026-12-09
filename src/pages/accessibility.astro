@@ -1,0 +1,44 @@
+---
+/** /accessibility/. Accessibility statement for Open Kauaʻi. */
+import PageLayout from '~/layouts/PageLayout.astro';
+import PageHero from '~/components/common/PageHero.astro';
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+
+const sections = [
+  {
+    title: 'What We Do',
+    body: 'We aim to follow the Web Content Accessibility Guidelines (WCAG) 2.1, Level AA. We use clear headings, readable text, image descriptions and links and buttons that work with a keyboard. We check pages as they are added and fix problems as they are reported.',
+  },
+  {
+    title: 'Outside Content',
+    body: "Some parts of the site come from outside tools, such as maps, the chat assistant and business websites we link to. We can't always control how accessible those are.",
+  },
+];
+---
+
+<PageLayout
+  metadata={{
+    title: 'Accessibility',
+    description: 'Open Kauaʻi’s commitment to making the site accessible to everyone.',
+  }}
+>
+  <PageHero
+    eyebrow="Legal"
+    title="Accessibility"
+    lede="Open Kauaʻi wants everyone to be able to use this site, including people who use screen readers, keyboards or other assistive tools."
+  />
+
+  <section class="site-frame section-y">
+    <div class="mx-auto flex max-w-[760px] flex-col gap-8">
+      {
+        sections.map((section) => (
+          <div class="flex flex-col gap-2.5">
+            <h2 class="type-h3 font-display text-teal-deep">{section.title}</h2>
+            <p class="font-serif text-[18px] leading-7 text-ink">{section.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</PageLayout>

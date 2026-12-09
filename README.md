@@ -36,6 +36,9 @@ Pages are server-rendered with a short CDN cache, so open/closed status and the 
 ### API routes
 
 - `GET /api/search.json?q=` returns the suggestions under the search boxes (home hero and `/search/`).
+- `POST /api/list-business/` (multipart) stores a "List your business" submission as a `listingSubmission` document with the main photo as an image asset. It checks every answer, the photo type and size, and the Cloudflare Turnstile token. It then emails `NOTIFY_EMAIL` with the photo attached and sends the sender a confirmation. Nothing is published from here.
+- `POST /api/update-business/` (multipart) stores an "Update your business" request as a `businessUpdate` document (up to 5 photos). Same checks and emails.
+- Photos are resized in the browser before upload, so each request stays under Vercel's ~4.5 MB body limit.
 - `POST /api/claims/` stores a "Claim your business" request as a `claimRequest` document. The ID is `claims.<uuid>`: the dot keeps it out of public dataset reads, because it holds an email address. It needs a Sanity token with write access on the server (`SANITY_WRITE_TOKEN`, or `SANITY_API_TOKEN` if that one can write). Protection: same-origin check, hidden honeypot field, field limits and a best-effort rate limit. Review requests in the Studio under "Claim requests".
 
 ## Content model (studio/schemas)

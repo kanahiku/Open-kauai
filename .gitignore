@@ -33,3 +33,5 @@ pnpm-lock.yaml
 
 # Dataset backups made before bulk imports
 backups/
+.vercel
+.env*

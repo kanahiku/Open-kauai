@@ -1,0 +1,56 @@
+---
+/** /privacy/. Privacy Policy for Open Kauaʻi. */
+import PageLayout from '~/layouts/PageLayout.astro';
+import PageHero from '~/components/common/PageHero.astro';
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+
+const sections = [
+  {
+    title: 'What We Collect',
+    body: 'We collect basic visit data, such as the pages you view, your device type and your general location, to understand how the site is used. If you fill in a form or use the chat, we collect what you type, such as your name, email and business details.',
+  },
+  {
+    title: 'How We Use It',
+    body: 'We use this information to run and improve the site, review business listings and reply to your messages. We do not sell your personal information.',
+  },
+  {
+    title: 'Cookies and Tools',
+    body: 'This site uses cookies and outside tools, such as Google Analytics, maps and a chat assistant. These tools may collect visit data under their own privacy policies.',
+  },
+  {
+    title: 'Business Listings',
+    body: 'Information shown on a business listing, such as its name, address, phone, hours and photo, is public. Business owners can ask us to update or remove their listing at any time.',
+  },
+  {
+    title: 'Links to Other Sites',
+    body: 'Listings link to business websites, booking pages and maps. We are not responsible for the privacy practices of those sites.',
+  },
+];
+---
+
+<PageLayout
+  metadata={{
+    title: 'Privacy Policy',
+    description: 'How Open Kauaʻi collects and uses information when you visit the site or submit a business listing.',
+  }}
+>
+  <PageHero
+    eyebrow="Legal"
+    title="Privacy Policy"
+    lede="This policy explains what information Open Kauaʻi collects when you use www.gohawaiilocal.com and how we use it."
+  />
+
+  <section class="site-frame section-y">
+    <div class="mx-auto flex max-w-[760px] flex-col gap-8">
+      {
+        sections.map((section) => (
+          <div class="flex flex-col gap-2.5">
+            <h2 class="type-h3 font-display text-teal-deep">{section.title}</h2>
+            <p class="font-serif text-[18px] leading-7 text-ink">{section.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</PageLayout>

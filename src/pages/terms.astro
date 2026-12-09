@@ -1,0 +1,64 @@
+---
+/** /terms/. Terms of Use for Open Kauaʻi. */
+import PageLayout from '~/layouts/PageLayout.astro';
+import PageHero from '~/components/common/PageHero.astro';
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+
+const sections = [
+  {
+    title: 'About This Site',
+    body: 'Open Kauaʻi is a free directory of businesses on Kauaʻi. Listing is free, and no business pays to be listed or ranked.',
+  },
+  {
+    title: 'Listing Information',
+    body: 'We work to keep listings correct, but hours, prices, phone numbers and other details can change without notice. Always check with the business before you visit or book.',
+  },
+  {
+    title: 'We Are Not Responsible',
+    body: "Open Kauaʻi does not own, run or recommend any business listed here. We are not responsible for any business's services, products, safety, prices or bookings, or for any loss, injury or problem that comes from using a business you found on this site. We are also not responsible for the content of outside websites, booking pages or maps that we link to.",
+  },
+  {
+    title: 'Chat Assistant',
+    body: 'The chat assistant gives general information and can make mistakes. Check important details, such as hours and bookings, with the business directly.',
+  },
+  {
+    title: 'Business Owners',
+    body: 'By sending us a listing or an update, you confirm the information is correct and that you have the right to share any photos. We may edit, approve or remove any listing.',
+  },
+  {
+    title: 'Site Content',
+    body: 'The design, text and photos on this site may not be copied without permission. Business photos and names belong to their owners.',
+  },
+  {
+    title: 'Changes',
+    body: 'We may update these terms at any time. Continuing to use the site means you accept the latest version.',
+  },
+];
+---
+
+<PageLayout
+  metadata={{
+    title: 'Terms of Use',
+    description: 'Terms covering your use of Open Kauaʻi, our free directory of businesses on Kauaʻi.',
+  }}
+>
+  <PageHero
+    eyebrow="Legal"
+    title="Terms of Use"
+    lede="These terms cover your use of www.gohawaiilocal.com. By using this site, you agree to them."
+  />
+
+  <section class="site-frame section-y">
+    <div class="mx-auto flex max-w-[760px] flex-col gap-8">
+      {
+        sections.map((section) => (
+          <div class="flex flex-col gap-2.5">
+            <h2 class="type-h3 font-display text-teal-deep">{section.title}</h2>
+            <p class="font-serif text-[18px] leading-7 text-ink">{section.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</PageLayout>

@@ -5,7 +5,13 @@
 import type { ImageMetadata } from 'astro';
 import { getSanityClient } from '~/lib/sanity/client';
 import { resolveContentImage, type SanityImageFields } from '~/lib/sanity/image';
-import { HOME_PAGE_QUERY, SECTION_KEYS, SECTION_LISTINGS_QUERY, type SectionKey } from '~/lib/sanity/queries';
+import {
+  HOME_PAGE_QUERY,
+  REGIONS_QUERY,
+  SECTION_KEYS,
+  SECTION_LISTINGS_QUERY,
+  type SectionKey,
+} from '~/lib/sanity/queries';
 import { getListingStatus, type HoursKind, type OpeningWindow } from '~/lib/hours';
 import { SECTION_ICONS } from '~/lib/sections';
 import { MAP_FRAME, projectToFrame } from '~/lib/map';
@@ -144,6 +150,7 @@ export interface HomeContent {
     searchPlaceholder?: string;
     searchLocationLabel?: string;
     searchButtonLabel?: string;
+    regions: { slug: string; title: string }[];
     tabs: HomeTab[];
   };
   startTitle?: string;
@@ -156,6 +163,12 @@ export interface HomeContent {
 // ---------- mapping ----------
 const imageUrl = (image?: SanityImageFields | null) => resolveContentImage(image)?.src ?? '';
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+const capitalizeFirst = (value?: string | null): string => {
+  const trimmed = (value ?? '').trim();
+  if (!trimmed) return '';
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+};
 
 export function toCard(business: RawBusiness, now: Date): ListingCardData | undefined {
   if (!business.name || !business.slug) return undefined;
@@ -173,7 +186,7 @@ export function toCard(business: RawBusiness, now: Date): ListingCardData | unde
     ownership: business.ownership === 'local' || business.ownership === 'franchise' ? business.ownership : undefined,
     meta: [business.area, business.kind].filter(Boolean).join(' · '),
     price: business.priceLevel ?? '',
-    knownFor: business.knownFor ?? '',
+    knownFor: capitalizeFirst(business.knownFor),
   };
 }
 
@@ -267,7 +280,12 @@ function buildMadeHere(page: RawHomePage, now: Date): MadeHereData | undefined {
 }
 
 /** Pure mapping from Sanity data to home content. */
-export function buildHomeContent(page: RawHomePage, listings: RawListings, now: Date = new Date()): HomeContent {
+export function buildHomeContent(
+  page: RawHomePage,
+  listings: RawListings,
+  now: Date = new Date(),
+  regions: { slug: string; title: string }[] = []
+): HomeContent {
   const sections = (page.sections ?? []).filter((s) => SECTION_KEYS.includes(s.section));
 
   const tabs: HomeTab[] = sections
@@ -299,9 +317,12 @@ export function buildHomeContent(page: RawHomePage, listings: RawListings, now: 
       SHELF_SIZE
     );
     if (items.length === 0) continue;
+    const rawEyebrow = s.shelfEyebrow ?? '';
+    const allOpen = items.every((item) => item.open);
+    const eyebrow = allOpen ? rawEyebrow : rawEyebrow.replace(/\s*·\s*open now$/i, '');
     shelves.push({
       id: s.section,
-      eyebrow: s.shelfEyebrow ?? '',
+      eyebrow,
       title: s.shelfTitle ?? s.tileTitle ?? s.section,
       icon: SECTION_ICONS[s.section].shelf,
       seeAllHref: `/${s.section}/`,
@@ -319,6 +340,7 @@ export function buildHomeContent(page: RawHomePage, listings: RawListings, now: 
       searchPlaceholder: page.searchPlaceholder,
       searchLocationLabel: page.searchLocationLabel,
       searchButtonLabel: page.searchButtonLabel,
+      regions,
       tabs,
     },
     startTitle: page.startTitle,
@@ -331,14 +353,18 @@ export function buildHomeContent(page: RawHomePage, listings: RawListings, now: 
 
 export async function loadHomeContent(now: Date = new Date()): Promise<HomeContent> {
   const client = getSanityClient();
-  const [page, listings] = await Promise.all([
+  const [page, listings, rawRegions] = await Promise.all([
     client.fetch<RawHomePage | null>(HOME_PAGE_QUERY),
     client.fetch<RawListings>(SECTION_LISTINGS_QUERY),
+    client.fetch<{ slug?: string | null; title?: string | null }[]>(REGIONS_QUERY),
   ]);
   if (!page) {
     throw new Error(
       'The "homePage" document is missing. Create and publish it in the Studio, or run `npm run seed:site`.'
     );
   }
-  return buildHomeContent(page, listings, now);
+  const regions = (rawRegions ?? [])
+    .filter((r): r is { slug: string; title: string } => Boolean(r.slug && r.title))
+    .map((r) => ({ slug: r.slug, title: r.title }));
+  return buildHomeContent(page, listings, now, regions);
 }

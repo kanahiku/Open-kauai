@@ -13,6 +13,7 @@ import {
 } from '~/lib/sanity/queries';
 import { resolveContentImage, type SanityImageFields } from '~/lib/sanity/image';
 import { fillTemplate } from '~/lib/business-page';
+import { ISLANDWIDE } from '~/lib/listing-form';
 
 const imageUrl = (image?: SanityImageFields | null, width?: number, height?: number) =>
   resolveContentImage(image, width ? { width, height } : undefined)?.src ?? '';
@@ -215,24 +216,6 @@ interface RawForBusinesses {
   lede?: string;
   heroImages?: (SanityImageFields | null)[];
   heroCaption?: string;
-  formTitle?: string;
-  businessNameLabel?: string;
-  townLabel?: string;
-  townPlaceholder?: string;
-  roleLabel?: string;
-  roles?: string[];
-  emailLabel?: string;
-  ownershipLabel?: string;
-  ownershipPlaceholder?: string;
-  confirmText?: string;
-  submitLabel?: string;
-  sendingLabel?: string;
-  successTitle?: string;
-  successBody?: string;
-  errorMessage?: string;
-  invalidMessage?: string;
-  nextTitle?: string;
-  nextSteps?: string[];
 }
 
 export interface ForBusinessesContent {
@@ -242,61 +225,31 @@ export interface ForBusinessesContent {
   lede?: string;
   heroImages: string[];
   heroCaption?: string;
-  form: Omit<
-    RawForBusinesses,
-    | 'seoTitle'
-    | 'seoDescription'
-    | 'eyebrow'
-    | 'title'
-    | 'lede'
-    | 'heroImages'
-    | 'heroCaption'
-    | 'nextTitle'
-    | 'nextSteps'
-  > & { towns: string[]; roles: string[]; prefill: { name: string; town: string } };
-  nextTitle?: string;
-  nextSteps: string[];
 }
 
-export async function loadForBusinessesPage(prefillSlug?: string | null): Promise<ForBusinessesContent> {
-  const client = getSanityClient();
-  const [raw, areas, prefill] = await Promise.all([
-    client.fetch<RawForBusinesses | null>(FOR_BUSINESSES_QUERY),
-    client.fetch<{ title: string }[]>(AREAS_QUERY),
-    prefillSlug
-      ? client.fetch<{ name?: string; town?: string } | null>(PREFILL_BUSINESS_QUERY, { slug: prefillSlug })
-      : Promise.resolve(null),
-  ]);
+export async function loadForBusinessesPage(): Promise<ForBusinessesContent> {
+  const raw = await getSanityClient().fetch<RawForBusinesses | null>(FOR_BUSINESSES_QUERY);
   if (!raw?.title) throw missing('forBusinessesPage');
 
-  const {
-    seoTitle,
-    seoDescription,
-    eyebrow,
-    title,
-    lede,
-    heroImages,
-    heroCaption,
-    nextTitle,
-    nextSteps,
-    roles,
-    ...form
-  } = raw;
-
   return {
-    seo: { title: seoTitle ?? title, description: seoDescription },
-    eyebrow,
-    title,
-    lede,
-    heroImages: (heroImages ?? []).map((image) => imageUrl(image, 720, 560)).filter(Boolean),
-    heroCaption,
-    form: {
-      ...form,
-      roles: roles ?? [],
-      towns: areas.map((area) => area.title),
-      prefill: { name: prefill?.name ?? '', town: prefill?.town ?? '' },
-    },
-    nextTitle,
-    nextSteps: nextSteps ?? [],
+    seo: { title: raw.seoTitle ?? raw.title, description: raw.seoDescription },
+    eyebrow: raw.eyebrow,
+    title: raw.title,
+    lede: raw.lede,
+    heroImages: (raw.heroImages ?? []).map((image) => imageUrl(image, 720, 560)).filter(Boolean),
+    heroCaption: raw.heroCaption,
   };
+}
+
+/** Towns for the listing form: the site's areas, then "Islandwide / Online" last. */
+export async function loadListingTowns(): Promise<string[]> {
+  const areas = await getSanityClient().fetch<{ title: string }[]>(AREAS_QUERY);
+  const titles = areas.map((area) => area.title).filter((title) => title && title !== ISLANDWIDE);
+  return [...titles, ISLANDWIDE];
+}
+
+/** The name of a listed business, for prefilling the update form. Undefined when there is no such listing. */
+export async function loadBusinessNameBySlug(slug: string): Promise<string | undefined> {
+  const business = await getSanityClient().fetch<{ name?: string } | null>(PREFILL_BUSINESS_QUERY, { slug });
+  return business?.name || undefined;
 }

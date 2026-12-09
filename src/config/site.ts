@@ -5,7 +5,7 @@
  * (see the `siteSettings` and `homePage` documents). Secrets (Sanity tokens) stay in env vars.
  */
 export const site = {
-  url: 'https://www.openkauai.org',
+  url: 'https://www.gohawaiilocal.com',
   trailingSlash: true,
 
   analytics: {

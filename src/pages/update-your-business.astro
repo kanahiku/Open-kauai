@@ -1,0 +1,32 @@
+---
+/**
+ * /update-your-business/. A small form that emails the team. `?business=<slug>` (linked from a business page)
+ * fills in the business name. Submissions go to /api/update-business/.
+ */
+import PageLayout from '~/layouts/PageLayout.astro';
+import PageHero from '~/components/common/PageHero.astro';
+import UpdateBusinessForm from '~/components/pages/UpdateBusinessForm.astro';
+import { loadBusinessNameBySlug } from '~/lib/info-pages';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+const slug = Astro.url.searchParams.get('business');
+const prefillName = slug ? await loadBusinessNameBySlug(slug) : undefined;
+
+const title = 'Update your business';
+const description = 'Tell us what has changed on your Open Kauaʻi listing, such as hours, a phone number or a photo.';
+---
+
+<PageLayout metadata={{ title, description }}>
+  <PageHero
+    eyebrow="For business owners"
+    title={title}
+    lede="Tell us what has changed on your listing, such as hours, a phone number or a photo. We check every update before it goes on the site."
+  />
+
+  <section class="site-frame section-y">
+    <div class="mx-auto max-w-[760px]">
+      <UpdateBusinessForm prefillName={prefillName ?? ''} />
+    </div>
+  </section>
+</PageLayout>

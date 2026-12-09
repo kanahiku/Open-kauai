@@ -13,6 +13,10 @@ const STATIC_PATHS = [
   ...SECTION_KEYS.map((key) => `/${key}/`),
   '/about/',
   '/for-businesses/',
+  '/update-your-business/',
+  '/privacy/',
+  '/terms/',
+  '/accessibility/',
   '/region/',
 ];
 

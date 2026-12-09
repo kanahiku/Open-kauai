@@ -14,6 +14,7 @@ export const prerender = false;
 
 export const GET: APIRoute = async ({ url }) => {
   const q = (url.searchParams.get('q') ?? '').slice(0, 80);
+  const region = (url.searchParams.get('region') ?? '').trim().slice(0, 60);
   const headers = {
     'Content-Type': 'application/json',
     'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
@@ -21,7 +22,7 @@ export const GET: APIRoute = async ({ url }) => {
 
   try {
     const [index, copy] = await Promise.all([getSearchIndex(), loadSearchCopy()]);
-    const results = search(index, q, new Date(), 5);
+    const results = search(index, q, new Date(), 5, region || undefined);
 
     const body = {
       query: q,
@@ -50,7 +51,7 @@ export const GET: APIRoute = async ({ url }) => {
       ].filter((group) => group.items.length > 0),
       all: {
         label: copy.showAllLabel ? fillTemplate(copy.showAllLabel, { query: q }) : '',
-        href: `/search/?q=${encodeURIComponent(q)}`,
+        href: `/search/?q=${encodeURIComponent(q)}${region ? `&region=${encodeURIComponent(region)}` : ''}`,
       },
     };
     return new Response(JSON.stringify(body), { headers });

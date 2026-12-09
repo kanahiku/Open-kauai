@@ -11,13 +11,18 @@ import { getSearchIndex, loadSearchCopy, placeLine, search } from '~/lib/search'
 import { getSiteSettings } from '~/lib/site';
 import searchIcon from '~/assets/icons/search.svg';
 import mapPin from '~/assets/icons/map-pin.svg';
+import caretDown from '~/assets/icons/caret-down.svg';
 
-Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80);
-const [copy, settings] = await Promise.all([loadSearchCopy(), getSiteSettings()]);
-const results = q ? search(await getSearchIndex(), q, new Date()) : undefined;
+const region = (Astro.url.searchParams.get('region') ?? '').trim().slice(0, 60);
+const [copy, settings, index] = await Promise.all([loadSearchCopy(), getSiteSettings(), getSearchIndex()]);
+const regions = (index.regions ?? []).filter((r): r is { slug: string; title: string } => Boolean(r.slug && r.title));
+const activeRegion = regions.find((r) => r.slug === region);
+const results = q || activeRegion ? search(index, q, new Date(), 48, activeRegion?.slug) : undefined;
 const hasResults = results ? results.places.length + results.businesses.length > 0 : false;
+const queryLabel = q || activeRegion?.title || '';
 ---
 
 <PageLayout metadata={{ title: copy.seoTitle ?? copy.title, robots: { index: false, follow: true } }}>
@@ -29,21 +34,52 @@ const hasResults = results ? results.places.length + results.businesses.length >
         method="get"
         role="search"
         data-search-suggest
-        class="relative flex w-full max-w-[720px] items-center gap-2 rounded-pill border border-line bg-white p-2 focus-within:border-teal focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sky"
+        class="relative flex w-full max-w-[820px] flex-col items-stretch gap-2 rounded-[24px] border border-line bg-white p-2 focus-within:border-teal focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sky md:flex-row md:items-center md:rounded-pill"
       >
-        <img src={assetUrl(searchIcon)} alt="" class="ml-3 size-[22px] shrink-0" />
-        <label class="min-w-0 flex-1">
-          <span class="sr-only">{copy.placeholder ?? copy.title}</span>
-          <input
-            type="search"
-            name="q"
-            value={q}
-            placeholder={copy.placeholder}
-            autocomplete="off"
-            maxlength="80"
-            class="w-full bg-transparent py-3 font-sans text-sm text-ink placeholder:text-muted focus:outline-none"
-          />
-        </label>
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+          <img src={assetUrl(searchIcon)} alt="" class="ml-3 size-[22px] shrink-0" />
+          <label class="min-w-0 flex-1">
+            <span class="sr-only">{copy.placeholder ?? copy.title}</span>
+            <input
+              type="search"
+              name="q"
+              value={q}
+              placeholder={copy.placeholder}
+              autocomplete="off"
+              maxlength="80"
+              class="w-full bg-transparent py-3 font-sans text-sm text-ink placeholder:text-muted focus:outline-none"
+            />
+          </label>
+        </div>
+        {
+          regions.length > 0 && (
+            <>
+              <span class="mx-3 h-px bg-line md:hidden" aria-hidden="true" />
+              <span class="hidden h-7 w-px bg-line md:block" aria-hidden="true" />
+              <label class="relative flex items-center gap-2 px-3 py-2 md:py-0">
+                <img src={assetUrl(mapPin)} alt="" class="size-4 shrink-0" />
+                <span class="sr-only">Region</span>
+                <select
+                  name="region"
+                  class="cursor-pointer appearance-none bg-transparent pr-6 font-sans text-sm text-ink focus:outline-none"
+                >
+                  <option value="">Anywhere on Kauaʻi</option>
+                  {regions.map((item) => (
+                    <option value={item.slug} selected={item.slug === activeRegion?.slug}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+                <img
+                  src={assetUrl(caretDown)}
+                  alt=""
+                  aria-hidden="true"
+                  class="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2"
+                />
+              </label>
+            </>
+          )
+        }
         {
           copy.buttonLabel && (
             <button
@@ -68,7 +104,7 @@ const hasResults = results ? results.places.length + results.businesses.length >
       ) : !hasResults ? (
         <div class="mx-auto flex max-w-[520px] flex-col items-center gap-2 py-10 text-center">
           {copy.emptyTitle && (
-            <h2 class="type-h2 font-display text-teal-deep">{fillTemplate(copy.emptyTitle, { query: q })}</h2>
+            <h2 class="type-h2 font-display text-teal-deep">{fillTemplate(copy.emptyTitle, { query: queryLabel })}</h2>
           )}
           {copy.emptyBody && <p class="font-serif text-lg leading-7 text-muted">{copy.emptyBody}</p>}
         </div>
@@ -76,7 +112,10 @@ const hasResults = results ? results.places.length + results.businesses.length >
         <>
           {copy.resultsTemplate && (
             <p class="font-sans text-xs leading-4 text-muted">
-              {fillTemplate(copy.resultsTemplate, { count: String(results.total + results.places.length), query: q })}
+              {fillTemplate(copy.resultsTemplate, {
+                count: String(results.total + results.places.length),
+                query: activeRegion && q ? `${q} in ${activeRegion.title}` : queryLabel,
+              })}
             </p>
           )}
 

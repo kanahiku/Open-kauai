@@ -35,7 +35,7 @@ export default defineConfig({
     isr: {
       expiration: 60 * 5,
       bypassToken: isrBypassToken,
-      exclude: [/^\/api(\/|$)/, '/sitemap.xml', '/robots.txt'],
+      exclude: [/^\/api(\/|$)/, /^\/search(\/|$)/, /^\/update-your-business(\/|$)/, '/sitemap.xml', '/robots.txt'],
     },
   }),
 

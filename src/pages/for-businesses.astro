@@ -1,17 +1,17 @@
 ---
 /**
- * /for-businesses/. Intro and the claim form, copy from the `forBusinessesPage` document.
- * `?business=<slug>` prefills the business name and town. Submissions go to /api/claims/.
+ * /for-businesses/. Intro, then the "List your business" form. Intro copy comes from the `forBusinessesPage`
+ * document. Submissions go to /api/list-business/ and are reviewed before anything goes live.
  */
 import PageLayout from '~/layouts/PageLayout.astro';
 import PageHero from '~/components/common/PageHero.astro';
 import Image from '~/components/common/Image.astro';
-import ClaimForm from '~/components/pages/ClaimForm.astro';
-import { loadForBusinessesPage } from '~/lib/info-pages';
+import ListBusinessForm from '~/components/pages/ListBusinessForm.astro';
+import { loadForBusinessesPage, loadListingTowns } from '~/lib/info-pages';
 
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
 
-const page = await loadForBusinessesPage(Astro.url.searchParams.get('business'));
+const [page, towns] = await Promise.all([loadForBusinessesPage(), loadListingTowns()]);
 ---
 
 <PageLayout metadata={{ title: page.seo.title, description: page.seo.description }}>
@@ -42,29 +42,9 @@ const page = await loadForBusinessesPage(Astro.url.searchParams.get('business'))
     }
   </PageHero>
 
-  <section class="site-frame section-y grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-    <ClaimForm form={page.form} />
-
-    {
-      page.nextSteps.length > 0 && (
-        <aside class="flex flex-col gap-5 rounded-card bg-tint p-6 lg:p-8" aria-labelledby="next-title">
-          {page.nextTitle && (
-            <h2 id="next-title" class="type-h3 font-display text-teal-deep">
-              {page.nextTitle}
-            </h2>
-          )}
-          <ol class="flex flex-col gap-3.5">
-            {page.nextSteps.map((step, index) => (
-              <li class="flex items-start gap-3">
-                <span class="flex size-6 shrink-0 items-center justify-center rounded-pill bg-teal font-sans text-xs leading-4 font-semibold text-white">
-                  {index + 1}
-                </span>
-                <span class="font-serif text-[17px] leading-[26px] text-ink">{step}</span>
-              </li>
-            ))}
-          </ol>
-        </aside>
-      )
-    }
+  <section class="site-frame section-y">
+    <div class="mx-auto max-w-[860px]">
+      <ListBusinessForm towns={towns} />
+    </div>
   </section>
 </PageLayout>

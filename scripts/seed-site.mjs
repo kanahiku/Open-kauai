@@ -142,8 +142,7 @@ const homePage = {
   ],
   madeHereEyebrow: 'LOCAL FIRST',
   madeHereTitle: 'Every pin is a neighbor.',
-  madeHereBody:
-    'Everything here is run by someone who lives on the island. Locally owned places wear a leaf. Local franchises are marked too, so you always know who you’re supporting.',
+  madeHereBody: 'Look for the leaf to find places that are locally owned, so you know who you’re supporting.',
   madeHereBusinesses: rows.map((b, i) => ref(b._id, i)),
   madeHereSelected: rows[0] ? { _type: 'reference', _ref: rows[0]._id } : undefined,
   madeHerePins: pins.map((b, i) => ref(b._id, i)),
@@ -191,7 +190,20 @@ const siteSettings = {
       _type: 'footerColumn',
       _key: 'c3',
       title: 'For businesses',
-      links: [link('List your business', '/for-businesses/', 1), link('Update your hours', '/for-businesses/', 2)],
+      links: [
+        link('List your business', '/for-businesses/', 1),
+        link('Update your business', '/update-your-business/', 2),
+      ],
+    },
+    {
+      _type: 'footerColumn',
+      _key: 'c4',
+      title: 'Legal',
+      links: [
+        link('Privacy Policy', '/privacy/', 1),
+        link('Terms of Use', '/terms/', 2),
+        link('Accessibility', '/accessibility/', 3),
+      ],
     },
   ],
   phone: '808-241-4946',

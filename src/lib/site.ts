@@ -1,5 +1,6 @@
 /** Site-wide content (name, navigation, footer, contact, 404) from the `siteSettings` document. */
 import { getSanityClient } from '~/lib/sanity/client';
+import { resolveContentImage, type SanityImageFields } from '~/lib/sanity/image';
 import { SITE_SETTINGS_QUERY } from '~/lib/sanity/queries';
 
 export interface NavLink {
@@ -34,16 +35,24 @@ export interface SiteSettings {
   notFoundTitle?: string;
   notFoundBody?: string;
   notFoundLinkLabel?: string;
+  /** Fallback share image (og:image) for pages that do not provide their own. */
+  defaultOgImage?: string;
 }
 
 async function fetchSettings(): Promise<SiteSettings> {
-  const settings = await getSanityClient().fetch<SiteSettings | null>(SITE_SETTINGS_QUERY);
-  if (!settings?.siteName) {
+  const raw = await getSanityClient().fetch<
+    (Omit<SiteSettings, 'defaultOgImage'> & { defaultOgImage?: SanityImageFields | null }) | null
+  >(SITE_SETTINGS_QUERY);
+  if (!raw?.siteName) {
     throw new Error(
       'The "siteSettings" document is missing or has no site name. Create and publish it in the Studio, or run `npm run seed:site`.'
     );
   }
-  return settings;
+  const { defaultOgImage, ...rest } = raw;
+  return {
+    ...rest,
+    defaultOgImage: resolveContentImage(defaultOgImage, { width: 1200, height: 630 })?.src || undefined,
+  };
 }
 
 const TTL_MS = 60_000;

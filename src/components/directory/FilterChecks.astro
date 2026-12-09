@@ -26,7 +26,13 @@ const { title, attr, options } = Astro.props;
       <div class="flex max-h-64 flex-col gap-3 overflow-y-auto pr-1">
         {options.map((option) => (
           <label class="flex cursor-pointer items-center gap-2.5">
-            <input type="checkbox" value={option.value} {...{ [`data-${attr}`]: true }} class="peer sr-only" />
+            <input
+              type="checkbox"
+              value={option.value}
+              aria-label={option.label}
+              {...{ [`data-${attr}`]: true }}
+              class="peer sr-only"
+            />
             <span class="flex size-5 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-line bg-white peer-checked:border-teal peer-checked:bg-teal peer-focus-visible:ring-2 peer-focus-visible:ring-sky peer-checked:[&>svg]:block">
               <svg
                 class="hidden"

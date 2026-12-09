@@ -1,0 +1,433 @@
+---
+/**
+ * "List your business" form on /for-businesses/. One scrolling page: the required answers first, then the
+ * optional details in a section that starts closed. The script (`scripts/list-business-form.ts`) shows and
+ * hides the conditional fields, checks the answers and posts the form to /api/list-business/ as a multipart
+ * request. Nothing goes live from here: the team reviews each listing.
+ */
+import SelectField from '~/components/common/SelectField.astro';
+import { CATEGORIES, DAYS, HIGHLIGHTS, HOW_TO_VISIT, TIME_SLOTS, timeLabel } from '~/lib/listing-form';
+
+interface Props {
+  towns: string[];
+}
+
+const { towns } = Astro.props;
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
+const errorText = 'Something went wrong. Please try again.';
+
+const sectionTitle = 'type-h3 font-display text-teal-deep';
+const label = 'font-display text-[12px] leading-4 tracking-[1.4px] text-teal uppercase';
+const optional = 'ml-1.5 font-sans text-xs leading-4 tracking-normal text-muted normal-case';
+const hint = 'font-serif text-[14px] leading-5 text-muted';
+const counter = 'shrink-0 font-sans text-xs leading-4 text-muted';
+const control =
+  'w-full rounded-[10px] border border-line bg-white px-3.5 py-2.5 font-serif text-[16px] leading-6 text-ink placeholder:text-muted/70 focus:border-teal focus:outline-2 focus:outline-offset-2 focus:outline-sky disabled:cursor-not-allowed disabled:opacity-60';
+const errorClass = 'font-sans text-sm leading-5 text-[#9b2c2c]';
+const pill =
+  'inline-flex cursor-pointer items-center rounded-pill border border-line bg-white px-4 py-2 font-sans text-sm leading-5 font-semibold text-teal-deep transition-colors hover:border-teal has-[:checked]:border-teal has-[:checked]:bg-teal has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sky';
+const check = 'flex cursor-pointer items-start gap-2.5 font-serif text-[16px] leading-6 text-ink';
+const checkBox = 'mt-1 size-[18px] shrink-0 accent-teal';
+const smallButton =
+  'w-fit rounded-pill border border-line bg-white px-4 py-2 font-sans text-sm leading-5 font-semibold text-teal-deep transition-colors hover:border-teal hover:bg-teal-wash';
+---
+
+<section data-list-business class="flex flex-col gap-6">
+  <form
+    data-list-business-form
+    method="post"
+    action="/api/list-business/"
+    novalidate
+    data-endpoint="/api/list-business/"
+    data-error-text={errorText}
+    data-towns={JSON.stringify(towns)}
+    data-turnstile-sitekey={turnstileSiteKey}
+    data-turnstile-action="list-business"
+    class="flex flex-col gap-8 rounded-card border border-line bg-white p-6 shadow-card lg:p-8"
+  >
+    <!-- What kind of business is it? -->
+    <div class="flex flex-col gap-5">
+      <h2 class={sectionTitle}>What kind of business is it?</h2>
+
+      <fieldset class="flex flex-col">
+        <legend class={`${label} mb-2.5`}>Category</legend>
+        <div class="flex flex-wrap gap-2">
+          {
+            CATEGORIES.map((category) => (
+              <label class={pill}>
+                <input type="radio" name="category" value={category} class="sr-only" />
+                <span>{category}</span>
+              </label>
+            ))
+          }
+        </div>
+        <p data-error="category" class={`${errorClass} mt-2`} hidden></p>
+      </fieldset>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="knownFor" class={label}>Known for</label>
+        <input
+          id="knownFor"
+          name="knownFor"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          aria-describedby="knownFor-hint"
+          class={control}
+        />
+        <div class="flex items-start justify-between gap-4">
+          <p id="knownFor-hint" class={hint}>
+            What are you best known for? Example: Eggs benedict, French toast and gluten free options
+          </p>
+          <p class={counter} aria-live="off"><span data-count-for="knownFor">0</span> / 80</p>
+        </div>
+        <p data-error="knownFor" class={errorClass} hidden></p>
+      </div>
+    </div>
+
+    <!-- Where are you? -->
+    <div class="flex flex-col gap-5 border-t border-line/70 pt-7">
+      <h2 class={sectionTitle}>Where are you?</h2>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="town" class={label}>Town</label>
+        <SelectField id="town" name="town" aria-required="true" class={control}>
+          <option value="">Choose a town</option>
+          {towns.map((town) => <option value={town}>{town}</option>)}
+        </SelectField>
+        <p data-error="town" class={errorClass} hidden></p>
+      </div>
+
+      <div data-address-wrap class="flex flex-col gap-1.5">
+        <label for="streetAddress" class={label}>Street address</label>
+        <input
+          id="streetAddress"
+          name="streetAddress"
+          type="text"
+          maxlength="200"
+          autocomplete="street-address"
+          class={control}
+        />
+        <p data-error="streetAddress" class={errorClass} hidden></p>
+      </div>
+
+      <label class={check}>
+        <input type="checkbox" name="noStorefront" class={checkBox} />
+        <span>
+          No storefront / we come to you
+          <span class={optional}>Optional</span>
+        </span>
+      </label>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="publicPhone" class={label}>Public phone</label>
+        <input
+          id="publicPhone"
+          name="publicPhone"
+          type="tel"
+          inputmode="tel"
+          autocomplete="tel"
+          placeholder="(808) 123-4567"
+          aria-describedby="publicPhone-hint"
+          class={control}
+        />
+        <p id="publicPhone-hint" class={hint}>Checks the format, for example (808) 123-4567</p>
+        <p data-error="publicPhone" class={errorClass} hidden></p>
+      </div>
+    </div>
+
+    <!-- When are you open? -->
+    <fieldset class="flex flex-col gap-3 border-t border-line/70 pt-7">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <legend class={sectionTitle}>When are you open?</legend>
+        <button type="button" data-same-every-day class={smallButton}>Same every day</button>
+      </div>
+      <p class={hint}>Pick the open and close times for each day. Tick Closed for days you are not open.</p>
+
+      <ul class="flex flex-col divide-y divide-line overflow-hidden rounded-[12px] border border-line">
+        {
+          DAYS.map((day) => (
+            <li
+              data-hours-row={day.key}
+              class="grid gap-3 bg-white px-4 py-3 sm:grid-cols-[120px_minmax(0,1fr)_100px] sm:items-center"
+            >
+              <span class="font-serif text-[16px] leading-6 font-bold text-ink">{day.label}</span>
+              <div data-hours-times={day.key} class="grid grid-cols-2 gap-2.5">
+                <SelectField
+                  id={`open-${day.key}`}
+                  name={`open-${day.key}`}
+                  aria-label={`${day.label} open time`}
+                  class={control}
+                >
+                  <option value="">Open time</option>
+                  {TIME_SLOTS.map((time) => (
+                    <option value={time}>{timeLabel(time)}</option>
+                  ))}
+                </SelectField>
+                <SelectField
+                  id={`close-${day.key}`}
+                  name={`close-${day.key}`}
+                  aria-label={`${day.label} close time`}
+                  class={control}
+                >
+                  <option value="">Close time</option>
+                  {TIME_SLOTS.map((time) => (
+                    <option value={time}>{timeLabel(time)}</option>
+                  ))}
+                </SelectField>
+              </div>
+              <label class="flex cursor-pointer items-center gap-2 font-sans text-sm leading-5 font-semibold text-teal-deep">
+                <input type="checkbox" name={`closed-${day.key}`} class={checkBox} />
+                Closed
+              </label>
+              <p data-error={`hours-${day.key}`} class={`${errorClass} sm:col-span-3`} hidden />
+            </li>
+          ))
+        }
+      </ul>
+    </fieldset>
+
+    <!-- How do visitors come? -->
+    <div class="flex flex-col gap-5 border-t border-line/70 pt-7">
+      <h2 class={sectionTitle}>How do visitors come?</h2>
+
+      <fieldset class="flex flex-col">
+        <legend class={`${label} mb-2.5`}>How to visit</legend>
+        <div class="flex flex-wrap gap-2">
+          {
+            HOW_TO_VISIT.map((option) => (
+              <label class={pill}>
+                <input type="radio" name="howToVisit" value={option} class="sr-only" />
+                <span>{option}</span>
+              </label>
+            ))
+          }
+        </div>
+        <p data-error="howToVisit" class={`${errorClass} mt-2`} hidden></p>
+      </fieldset>
+
+      <div class="flex flex-col gap-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="bookingLink" class={label}>Booking link</label>
+          <span data-booking-tag class="font-sans text-xs leading-4 text-muted" hidden></span>
+        </div>
+        <input
+          id="bookingLink"
+          name="bookingLink"
+          type="url"
+          inputmode="url"
+          placeholder="https://"
+          aria-describedby="bookingLink-hint"
+          class={control}
+        />
+        <p data-booking-hint id="bookingLink-hint" class={hint} hidden></p>
+        <p data-error="bookingLink" class={errorClass} hidden></p>
+      </div>
+    </div>
+
+    <!-- Add a photo -->
+    <div class="flex flex-col gap-3 border-t border-line/70 pt-7">
+      <h2 class={sectionTitle}>Add a photo</h2>
+      <div class="flex flex-col gap-1.5">
+        <label for="mainPhoto" class={label}>Main photo</label>
+        <input
+          id="mainPhoto"
+          name="mainPhoto"
+          type="file"
+          accept="image/jpeg,image/png"
+          data-photo-input
+          class="font-sans text-sm text-ink file:mr-4 file:cursor-pointer file:rounded-pill file:border-0 file:bg-tint file:px-4 file:py-2 file:font-sans file:text-sm file:font-semibold file:text-teal-deep hover:file:bg-teal-wash"
+        />
+        <p class={hint}>JPG or PNG, max 10 MB. Large photos are resized before they are sent.</p>
+        <p data-photo-status class="font-sans text-sm text-muted" hidden>Preparing photo…</p>
+        <div data-photo-preview class="mt-1 flex items-center gap-4" hidden>
+          <img
+            data-photo-img
+            alt="Preview of your main photo"
+            class="h-24 w-32 rounded-[10px] bg-teal-wash object-cover"
+          />
+          <div class="flex flex-col items-start gap-2">
+            <p data-photo-name class="font-sans text-sm leading-5 break-all text-ink"></p>
+            <button type="button" data-photo-remove class={smallButton}>Remove photo</button>
+          </div>
+        </div>
+        <p data-error="mainPhoto" class={errorClass} hidden></p>
+      </div>
+    </div>
+
+    <!-- Add more details: closed by default -->
+    <div class="flex flex-col gap-4 border-t border-line/70 pt-7">
+      <div class="flex flex-col gap-1">
+        <h2 class={sectionTitle}>Add more details</h2>
+        <p class={hint}>Optional. Website, business type, a description and what you offer.</p>
+      </div>
+      <button type="button" data-more-toggle aria-expanded="false" aria-controls="more-details" class={smallButton}>
+        + Add more details
+      </button>
+
+      <div id="more-details" data-more-panel hidden class="mt-2 flex flex-col gap-5">
+        <div class="flex flex-col gap-1.5">
+          <label for="website" class={label}>Website <span class={optional}>Optional</span></label>
+          <input id="website" name="website" type="url" inputmode="url" placeholder="https://" class={control} />
+          <p data-error="website" class={errorClass} hidden></p>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="businessType" class={label}>Business type <span class={optional}>Optional</span></label>
+          <SelectField
+            id="businessType"
+            name="businessType"
+            disabled
+            data-business-type
+            aria-describedby="businessType-hint"
+            class={control}
+          >
+            <option value="">Pick a category first</option>
+          </SelectField>
+          <p id="businessType-hint" class={hint}>Pick a category first</p>
+          <p data-error="businessType" class={errorClass} hidden></p>
+
+          <div data-other-wrap class="mt-2 flex flex-col gap-1.5" hidden>
+            <label for="businessTypeOther" class={label}>Tell us your business type</label>
+            <input id="businessTypeOther" name="businessTypeOther" type="text" maxlength="80" class={control} />
+            <p data-error="businessTypeOther" class={errorClass} hidden></p>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="about" class={label}>About <span class={optional}>Optional</span></label>
+          <textarea id="about" name="about" rows="4" maxlength="400" class={control}></textarea>
+          <p class="flex justify-end"><span class={counter}><span data-count-for="about">0</span> / 400</span></p>
+          <p data-error="about" class={errorClass} hidden></p>
+        </div>
+
+        <fieldset class="flex flex-col">
+          <legend class={`${label} mb-2.5`}>Tick what applies <span class={optional}>Optional</span></legend>
+          <div class="grid gap-2.5 sm:grid-cols-2">
+            {
+              HIGHLIGHTS.map((item) => (
+                <label class={check}>
+                  <input type="checkbox" name="highlights" value={item} class={checkBox} />
+                  <span>{item}</span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+
+        <div class="flex flex-col gap-2">
+          <span class={label}>What you offer <span class={optional}>Optional</span></span>
+          <p data-offer-hint class={hint}>Pick a category first</p>
+          <div data-offer-checkboxes hidden>
+            <fieldset data-offerings-fieldset disabled class="grid gap-2.5 disabled:opacity-60 sm:grid-cols-2">
+              <div data-offerings class="contents"></div>
+            </fieldset>
+          </div>
+          <div data-services-wrap class="flex flex-col gap-1.5" hidden>
+            <label for="servicesOffered" class={hint}>What services do you offer?</label>
+            <input id="servicesOffered" name="servicesOffered" type="text" maxlength="200" class={control} />
+            <p data-error="servicesOffered" class={errorClass} hidden></p>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="goodToKnow" class={label}>Good to know <span class={optional}>Optional</span></label>
+          <input
+            id="goodToKnow"
+            name="goodToKnow"
+            type="text"
+            maxlength="120"
+            aria-describedby="goodToKnow-hint"
+            class={control}
+          />
+          <div class="flex items-start justify-between gap-4">
+            <p id="goodToKnow-hint" class={hint}>Example: Free parking, cash only</p>
+            <p class={counter}><span data-count-for="goodToKnow">0</span> / 120</p>
+          </div>
+          <p data-error="goodToKnow" class={errorClass} hidden></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Send it to us -->
+    <div class="flex flex-col gap-5 border-t border-line/70 pt-7">
+      <h2 class={sectionTitle}>Send it to us</h2>
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for="businessName" class={label}>Business name</label>
+          <input
+            id="businessName"
+            name="businessName"
+            type="text"
+            maxlength="120"
+            autocomplete="organization"
+            class={control}
+          />
+          <p data-error="businessName" class={errorClass} hidden></p>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="contactName" class={label}>Your name</label>
+          <input id="contactName" name="contactName" type="text" maxlength="120" autocomplete="name" class={control} />
+          <p data-error="contactName" class={errorClass} hidden></p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="contactEmail" class={label}>Your email</label>
+        <input
+          id="contactEmail"
+          name="contactEmail"
+          type="email"
+          maxlength="254"
+          autocomplete="email"
+          class={control}
+        />
+        <p data-error="contactEmail" class={errorClass} hidden></p>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label class={check}>
+          <input type="checkbox" name="confirmed" class={checkBox} />
+          <span>This info is accurate, I’m connected to this business, and I have the right to use this photo</span>
+        </label>
+        <p data-error="confirmed" class={errorClass} hidden></p>
+      </div>
+
+      <div data-turnstile class="empty:hidden"></div>
+
+      <p data-form-error role="alert" class={`${errorClass} font-semibold`} hidden>{errorText}</p>
+      <p data-status role="status" class="font-sans text-sm text-muted" hidden>Sending…</p>
+
+      <div class="flex flex-col gap-2">
+        <button
+          type="submit"
+          data-submit
+          disabled
+          class="w-fit rounded-pill bg-teal px-6 py-3 font-sans text-sm leading-5 font-semibold text-white transition-colors hover:bg-teal-deep disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Send for review
+        </button>
+        <p class="font-sans text-xs leading-4 text-muted">
+          Fill in every required answer to send. We review each listing before it goes live.
+        </p>
+      </div>
+    </div>
+  </form>
+
+  <div
+    data-done
+    hidden
+    role="status"
+    class="flex flex-col gap-3 rounded-card border border-line bg-white p-6 shadow-card lg:p-8"
+  >
+    <h2 class="type-h3 font-display text-teal-deep">Thank you</h2>
+    <p class="font-serif text-[17px] leading-7 text-ink">
+      Thanks, we got your listing. We’ll review it and let you know when it’s live.
+    </p>
+  </div>
+</section>
+
+<script>
+  import '~/scripts/list-business-form';
+</script>

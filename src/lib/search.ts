@@ -29,18 +29,26 @@ export interface SearchCopy {
 interface IndexBusiness extends RawBusiness {
   categoryTitle?: string | null;
   section?: string | null;
+  regionSlug?: string | null;
 }
 
 interface IndexPlace {
   slug?: string | null;
   title?: string | null;
   region?: string | null;
+  regionSlug?: string | null;
   count?: number | null;
+}
+
+export interface SearchRegion {
+  slug: string;
+  title: string;
 }
 
 export interface SearchIndex {
   businesses: IndexBusiness[];
   places: IndexPlace[];
+  regions?: { slug?: string | null; title?: string | null }[];
 }
 
 export interface PlaceResult {
@@ -126,13 +134,19 @@ function scoreWord(fieldTokens: string[], word: string): number {
   return index === 0 ? 2 : 1;
 }
 
-export function search(index: SearchIndex, query: string, now: Date, limit = 48): SearchResults {
+export function search(index: SearchIndex, query: string, now: Date, limit = 48, regionSlug?: string): SearchResults {
   const words = requiredWords(queryWords(query));
-  if (words.length === 0) return { query, places: [], businesses: [], total: 0 };
+  const region = (regionSlug ?? '').trim();
+  if (words.length === 0 && !region) return { query, places: [], businesses: [], total: 0 };
 
   const scored: { business: IndexBusiness; score: number }[] = [];
   for (const business of index.businesses) {
     if (!business.name) continue;
+    if (region && business.regionSlug !== region) continue;
+    if (words.length === 0) {
+      scored.push({ business, score: 1 });
+      continue;
+    }
     const fields = {
       name: tokens(business.name),
       kind: tokens(business.kind ?? ''),
@@ -165,7 +179,10 @@ export function search(index: SearchIndex, query: string, now: Date, limit = 48)
     if (inName === words.length) score += 10;
     scored.push({ business, score });
   }
-  scored.sort((a, b) => b.score - a.score || (a.business.name ?? '').localeCompare(b.business.name ?? ''));
+  scored.sort(
+    (a, b) =>
+      b.score - a.score || (a.business.name ?? '').localeCompare(b.business.name ?? '', 'en', { sensitivity: 'base' })
+  );
 
   const businesses = scored
     .map(({ business }) => ({ business, card: toCard(business, now) }))
@@ -173,8 +190,12 @@ export function search(index: SearchIndex, query: string, now: Date, limit = 48)
 
   const places: PlaceResult[] = index.places
     .filter((place): place is IndexPlace & { title: string; slug: string } => Boolean(place.title && place.slug))
-    .filter((place) => (place.count ?? 0) > 0 && words.some((word) => scoreWord(tokens(place.title), word) > 0))
-    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || a.title.localeCompare(b.title))
+    .filter((place) => !region || place.regionSlug === region)
+    .filter(
+      (place) =>
+        (place.count ?? 0) > 0 && (words.length === 0 || words.some((word) => scoreWord(tokens(place.title), word) > 0))
+    )
+    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }))
     .slice(0, 5)
     .map((place) => ({
       title: place.title,

@@ -36,6 +36,8 @@ export default defineConfig({
             'searchPage',
             'sectionPage',
             'claimRequest',
+            'listingSubmission',
+            'businessUpdate',
           ].includes(item.templateId)
       ),
   },
