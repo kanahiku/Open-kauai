@@ -9,12 +9,12 @@ export const site = {
   trailingSlash: false,
 
   analytics: {
-    /** Google Tag Manager container. Empty until the GTM container is created. */
-    googleTagManagerId: '',
+    /** Google Tag Manager container. */
+    googleTagManagerId: 'GTM-T3KW9TB9',
     /** Optional. Leave empty when tags are installed through GTM. */
     googleAnalyticsId: '',
     /** Search Console HTML-tag verification (content= value only). */
-    googleSiteVerificationId: '',
+    googleSiteVerificationId: 'lxLKenAVh9NY6aszeLzW5b5uPCCuHZujb3aArx0e_nA',
   },
 } as const;
 
