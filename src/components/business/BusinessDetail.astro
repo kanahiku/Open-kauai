@@ -344,6 +344,7 @@ const hasMobileBar = Boolean((actions.phone && copy.callLabel) || (actions.booki
           </div>
         )
       }
+      {!miniMap && page.servesAllArea && <p class="px-2 font-sans text-xs leading-4 text-muted">{page.address}</p>}
 
       <a
         href={`/update-your-business?business=${encodeURIComponent(page.slug)}`}

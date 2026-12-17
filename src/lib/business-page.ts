@@ -130,6 +130,8 @@ export interface BusinessPageContent {
   };
   miniMap?: { x: number; y: number; width: number; height: number };
   address: string;
+  /** Online-only or island-wide business: `address` is "Serves all of Kauaʻi", shown without a map pin. */
+  servesAllArea: boolean;
   nearby: ListingCardData[];
   nearbyTitle: string;
   seo: { title: string; description: string; image?: string };
@@ -250,10 +252,13 @@ export function buildBusinessPage(input: {
 
   const hasPoint = Number.isFinite(business.lat) && Number.isFinite(business.lng);
   const address = clean(business.address);
+  // "Serves all of Kauaʻi" is not a street address: no directions to it and no PostalAddress in the schema.
+  const servesAllArea = /^serves all of /i.test(address);
+  const streetAddress = servesAllArea ? '' : address;
   const directions = hasPoint
     ? `https://www.google.com/maps/dir/?api=1&destination=${business.lat},${business.lng}`
-    : address
-      ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${name} ${address}`)}`
+    : streetAddress
+      ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${name} ${streetAddress}`)}`
       : undefined;
 
   const miniMap = hasPoint
@@ -309,8 +314,8 @@ export function buildBusinessPage(input: {
     ...(seoDescription ? { description: seoDescription } : {}),
     ...(photos[0] ? { image: photos.map((photo) => photo.src) } : {}),
     ...(phone ? { telephone: phone.href.replace('tel:', '') } : {}),
-    ...(address
-      ? { address: { '@type': 'PostalAddress', streetAddress: address, addressRegion: 'HI', addressCountry: 'US' } }
+    ...(streetAddress
+      ? { address: { '@type': 'PostalAddress', streetAddress, addressRegion: 'HI', addressCountry: 'US' } }
       : {}),
     ...(hasPoint ? { geo: { '@type': 'GeoCoordinates', latitude: business.lat, longitude: business.lng } } : {}),
     ...(website ? { sameAs: [website] } : {}),
@@ -354,6 +359,7 @@ export function buildBusinessPage(input: {
     actions: { bookingUrl, bookingLabel: bookingLabel || undefined, phone, website: websiteButton, directions },
     miniMap,
     address,
+    servesAllArea,
     nearby: nearbyCards,
     nearbyTitle: area
       ? fillTemplate(copy.nearbyTitle ?? '', { area }) || (copy.nearbyFallbackTitle ?? '')

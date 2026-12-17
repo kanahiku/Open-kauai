@@ -1,3 +1,5 @@
+import { ADDRESS_FIXES } from './address-fixes.mjs';
+
 /**
  * Decisions from the "For the dev" tab (Dec 4) that the sheet itself does not say, or says differently.
  * Everything is keyed by the row number in the "All businesses" tab. Each row also carries the business
@@ -24,11 +26,15 @@ export const HIDDEN = new Map([
 export const PIN = new Map([
   [176, 'Discount Hawaii Car Rental - Kauai'],
   [178, 'Kauai Lei Greeting'],
+  [175, 'Aloha Rents Hawaii Car Rental'],
+  [405, 'West Kauai Mobile Notary'],
+  [174, 'Aloha Fun Weddings'],
+  [181, 'SpeediShuttle'],
+  [397, 'Childcare Kaua’i'],
 ]);
 
 /** Listed without a map pin (no storefront, home address, online only). */
 export const NO_PIN = new Map([
-  [397, 'Childcare Kaua’i'],
   [135, 'Aloha with Touch Kauai'],
   [136, 'Best of Kauai Tour'],
   [138, 'Cooking Kauai'],
@@ -38,11 +44,8 @@ export const NO_PIN = new Map([
   [158, 'HawaiiGaga.com'],
   [159, 'Lihue Timeshares for Sale & Rent'],
   [170, 'Kauai Vacation Activities'],
-  [174, 'Aloha Fun Weddings'],
-  [175, 'Aloha Rents Hawaii Car Rental'],
   [177, 'holoholo'],
   [179, 'Kauai Luxury Transportation'],
-  [181, 'SpeediShuttle'],
   [182, 'Wheelers Van Rentals of Hawaii'],
   [203, 'myCHEF Hawaii'],
   [234, 'Destination Events Hawaii'],
@@ -50,7 +53,6 @@ export const NO_PIN = new Map([
   [392, 'Hawaii Luxury Photos'],
   [395, 'Aloha Ever After'],
   [404, 'Waena Works'],
-  [405, 'West Kauai Mobile Notary'],
 ]);
 
 /**
@@ -155,9 +157,15 @@ export function checkRow(row, expected) {
 }
 
 /** The row with this file's cell fixes applied. Also validates the names of every decision for this row. */
-export function applyFieldFixes(row) {
+export function applyFieldFixes(sheetRow) {
   for (const map of [REMOVED, HIDDEN, PIN, NO_PIN, USE_MAIN_PHOTO]) {
-    if (map.has(row.__row)) checkRow(row, map.get(row.__row));
+    if (map.has(sheetRow.__row)) checkRow(sheetRow, map.get(sheetRow.__row));
+  }
+  let row = sheetRow;
+  const addressFix = ADDRESS_FIXES.get(sheetRow.__row);
+  if (addressFix) {
+    checkRow(sheetRow, addressFix.name);
+    row = { ...sheetRow, ...addressFix.cells };
   }
   const fix = FIELD_FIXES.get(row.__row);
   if (!fix) return row;
