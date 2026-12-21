@@ -1,13 +1,28 @@
 /**
- * Search over listings and towns. Matching ignores case, accents and the ʻokina, so "kapaa" finds
- * "Kapaʻa" and "poipu" finds "Poʻipū". Every word typed must match the start of a word in the
- * listing's name, kind, town, category, section or "known for" line (plurals match too). Filler
- * words such as "in", "near me" and "kauai" are ignored. Name matches rank first.
+ * High-performance full-detail search over listings, categories, and towns.
+ * Uses the pre-compiled inverted prefix index from `src/lib/search-index.ts` and background
+ * stale-while-revalidate caching so queries run in sub-millisecond time without blocking on Sanity.
  */
 import { getSanityClient } from '~/lib/sanity/client';
-import { SEARCH_INDEX_QUERY, SEARCH_PAGE_QUERY } from '~/lib/sanity/queries';
-import { toCard, type ListingCardData, type RawBusiness } from '~/lib/home';
+import { SEARCH_INDEX_QUERY, SEARCH_PAGE_QUERY, type SectionKey } from '~/lib/sanity/queries';
+import { toCard, type ListingCardData } from '~/lib/home';
 import { fillTemplate } from '~/lib/business-page';
+import {
+  SECTION_LABELS,
+  SYNONYM_MAP,
+  compileSearchIndex,
+  fold,
+  prefixKey,
+  tokens,
+  type CompiledBusiness,
+  type CompiledCategory,
+  type IndexBusiness,
+  type RawSearchIndex,
+  type SearchIndex,
+  type SearchRegion,
+} from '~/lib/search-index';
+
+export { compileSearchIndex, fold, type IndexBusiness, type SearchIndex, type SearchRegion };
 
 export interface SearchCopy {
   seoTitle?: string;
@@ -17,6 +32,7 @@ export interface SearchCopy {
   clearLabel?: string;
   resultsTemplate?: string;
   placesTitle?: string;
+  categoriesTitle?: string;
   businessesTitle?: string;
   placeCountTemplate?: string;
   showAllLabel?: string;
@@ -26,35 +42,19 @@ export interface SearchCopy {
   emptyBody?: string;
 }
 
-interface IndexBusiness extends RawBusiness {
-  categoryTitle?: string | null;
-  section?: string | null;
-  regionSlug?: string | null;
-}
-
-interface IndexPlace {
-  slug?: string | null;
-  title?: string | null;
-  region?: string | null;
-  regionSlug?: string | null;
-  count?: number | null;
-}
-
-export interface SearchRegion {
-  slug: string;
-  title: string;
-}
-
-export interface SearchIndex {
-  businesses: IndexBusiness[];
-  places: IndexPlace[];
-  regions?: { slug?: string | null; title?: string | null }[];
-}
-
 export interface PlaceResult {
   title: string;
   slug: string;
   region: string;
+  count: number;
+  href: string;
+}
+
+export interface CategoryResult {
+  title: string;
+  slug: string;
+  section: SectionKey;
+  sectionLabel: string;
   count: number;
   href: string;
 }
@@ -66,24 +66,11 @@ export interface BusinessResult {
 
 export interface SearchResults {
   query: string;
+  categories: CategoryResult[];
   places: PlaceResult[];
   businesses: BusinessResult[];
   total: number;
 }
-
-/** Lower case, no accents, no ʻokina or apostrophes. */
-export function fold(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[ʻʼ'’`‘]/g, '')
-    .toLowerCase();
-}
-
-const tokens = (value: string) =>
-  fold(value)
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
 
 /** Filler a visitor types in a sentence ("kayak in Hanalei", "breakfast near me"). It never has to match. */
 const FILLER = new Set([
@@ -114,71 +101,127 @@ export function queryWords(query: string): string[] {
   return tokens(query.slice(0, 80)).slice(0, 6);
 }
 
-/** The words a listing has to match. Filler is dropped, unless nothing else is left. */
 function requiredWords(words: string[]): string[] {
   const kept = words.filter((word) => !FILLER.has(word));
   return kept.length > 0 ? kept : words;
 }
 
-/** A word matches the start of a field word. "kayaks" and "beaches" also find "kayak" and "beach". */
-function startsLike(token: string, word: string): boolean {
-  if (token.startsWith(word)) return true;
-  if (word.length > 3 && word.endsWith('s') && token.startsWith(word.slice(0, -1))) return true;
-  return word.length > 4 && word.endsWith('es') && token.startsWith(word.slice(0, -2));
+/** Stem variants for a query word: handles -ies -> -y, -es, -s. */
+function wordVariants(word: string): string[] {
+  const out = [word];
+  if (word.length > 4 && word.endsWith('ies')) out.push(`${word.slice(0, -3)}y`);
+  if (word.length > 4 && word.endsWith('es')) out.push(word.slice(0, -2));
+  if (word.length > 3 && word.endsWith('s')) out.push(word.slice(0, -1));
+  return out;
 }
 
-/** Score one word against a field: 2 when it starts the field, 1 when it starts a later word. */
-function scoreWord(fieldTokens: string[], word: string): number {
-  const index = fieldTokens.findIndex((token) => startsLike(token, word));
-  if (index === -1) return 0;
-  return index === 0 ? 2 : 1;
+function scoreTier(fieldTokens: string[], variants: string[]): number {
+  for (let i = 0; i < fieldTokens.length; i++) {
+    const token = fieldTokens[i];
+    for (const v of variants) {
+      if (token.startsWith(v)) return i === 0 ? 2 : 1;
+    }
+  }
+  return 0;
+}
+
+function candidatesForWord(prefixMap: Map<string, number[]>, word: string): number[] {
+  const keys = new Set<string>();
+  for (const v of wordVariants(word)) keys.add(prefixKey(v));
+  for (const s of SYNONYM_MAP.get(word) ?? []) keys.add(prefixKey(s));
+
+  if (keys.size === 1) {
+    const [only] = keys;
+    return prefixMap.get(only) ?? [];
+  }
+  const merged = new Set<number>();
+  for (const key of keys) {
+    const list = prefixMap.get(key);
+    if (!list) continue;
+    for (const idx of list) merged.add(idx);
+  }
+  return [...merged];
+}
+
+function intersectCandidates(lists: number[][]): number[] {
+  if (lists.length === 0) return [];
+  if (lists.length === 1) return lists[0];
+  lists.sort((a, b) => a.length - b.length);
+  if (lists[0].length === 0) return [];
+
+  let current = lists[0];
+  for (let i = 1; i < lists.length; i++) {
+    const nextSet = new Set(lists[i]);
+    current = current.filter((idx) => nextSet.has(idx));
+    if (current.length === 0) return [];
+  }
+  return current;
+}
+
+function scoreBusinessForWord(entry: CompiledBusiness, variants: string[], multiplier = 1) {
+  const nameScore = scoreTier(entry.name, variants);
+  const kindCatScore = scoreTier(entry.kindCategory, variants);
+  const best = Math.max(
+    nameScore * 10,
+    kindCatScore * 6,
+    scoreTier(entry.areaRegion, variants) * 4,
+    scoreTier(entry.highlights, variants) * 3,
+    scoreTier(entry.factsVisit, variants) * 2,
+    scoreTier(entry.details, variants)
+  );
+  return { score: best * multiplier, inName: nameScore > 0, inCore: nameScore > 0 || kindCatScore > 0 };
 }
 
 export function search(index: SearchIndex, query: string, now: Date, limit = 48, regionSlug?: string): SearchResults {
   const words = requiredWords(queryWords(query));
   const region = (regionSlug ?? '').trim();
-  if (words.length === 0 && !region) return { query, places: [], businesses: [], total: 0 };
-
-  const scored: { business: IndexBusiness; score: number }[] = [];
-  for (const business of index.businesses) {
-    if (!business.name) continue;
-    if (region && business.regionSlug !== region) continue;
-    if (words.length === 0) {
-      scored.push({ business, score: 1 });
-      continue;
-    }
-    const fields = {
-      name: tokens(business.name),
-      kind: tokens(business.kind ?? ''),
-      area: tokens(business.area ?? ''),
-      // The section name counts too, so "dining" or "shopping" finds the whole section.
-      category: tokens(`${business.categoryTitle ?? ''} ${business.section ?? ''}`),
-      knownFor: tokens(business.knownFor ?? ''),
-    };
-    // A word may match in a different field from the others ("kayak hanalei").
-    let score = 0;
-    let matchedAll = true;
-    let inName = 0;
-    for (const word of words) {
-      const nameScore = scoreWord(fields.name, word);
-      const best = Math.max(
-        nameScore * 6,
-        scoreWord(fields.kind, word) * 3,
-        scoreWord(fields.area, word) * 2,
-        scoreWord(fields.category, word) * 2,
-        scoreWord(fields.knownFor, word)
-      );
-      if (best === 0) {
-        matchedAll = false;
-        break;
-      }
-      score += best;
-      if (nameScore) inName += 1;
-    }
-    if (!matchedAll) continue;
-    if (inName === words.length) score += 10;
-    scored.push({ business, score });
+  if (words.length === 0 && !region) {
+    return { query, categories: [], places: [], businesses: [], total: 0 };
   }
+
+  const wordSpecs = words.map((word) => ({
+    word,
+    variants: wordVariants(word),
+    synonymVariants: (SYNONYM_MAP.get(word) ?? []).flatMap(wordVariants),
+  }));
+
+  // 1. Businesses via inverted prefix candidate intersection
+  const scored: { business: IndexBusiness; score: number }[] = [];
+  if (words.length === 0) {
+    for (const entry of index.businesses) {
+      if (region && entry.regionSlug !== region) continue;
+      scored.push({ business: entry.business, score: 1 });
+    }
+  } else {
+    const candidateIndices = intersectCandidates(words.map((w) => candidatesForWord(index.prefixMap, w)));
+    for (const idx of candidateIndices) {
+      const entry = index.businesses[idx];
+      if (region && entry.regionSlug !== region) continue;
+
+      let totalScore = 0;
+      let matchedAll = true;
+      let inName = 0;
+      let inCore = 0;
+      for (const spec of wordSpecs) {
+        let match = scoreBusinessForWord(entry, spec.variants, 1);
+        if (match.score === 0 && spec.synonymVariants.length > 0) {
+          match = scoreBusinessForWord(entry, spec.synonymVariants, 0.75);
+        }
+        if (match.score === 0) {
+          matchedAll = false;
+          break;
+        }
+        totalScore += match.score;
+        if (match.inName) inName += 1;
+        if (match.inCore) inCore += 1;
+      }
+      if (!matchedAll) continue;
+      if (inName === words.length) totalScore += 10;
+      else if (inCore === words.length) totalScore += 5;
+      scored.push({ business: entry.business, score: totalScore });
+    }
+  }
+
   scored.sort(
     (a, b) =>
       b.score - a.score || (a.business.name ?? '').localeCompare(b.business.name ?? '', 'en', { sensitivity: 'base' })
@@ -188,51 +231,82 @@ export function search(index: SearchIndex, query: string, now: Date, limit = 48,
     .map(({ business }) => ({ business, card: toCard(business, now) }))
     .filter((entry): entry is BusinessResult => entry.card !== undefined);
 
+  // 2. Categories
+  const categories: CategoryResult[] = [];
+  if (words.length > 0) {
+    const scoredCategories: { cat: CompiledCategory; count: number; score: number }[] = [];
+    for (const cat of index.categories) {
+      const count = region ? (cat.regionCounts.get(region) ?? 0) : cat.count;
+      if (count === 0) continue;
+      let catScore = 0;
+      for (const spec of wordSpecs) {
+        let s = scoreTier(cat.tokens, spec.variants);
+        if (s === 0 && spec.synonymVariants.length > 0) s = scoreTier(cat.tokens, spec.synonymVariants) * 0.75;
+        catScore += s;
+      }
+      if (catScore > 0) scoredCategories.push({ cat, count, score: catScore });
+    }
+    scoredCategories
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.count - a.count ||
+          a.cat.title.localeCompare(b.cat.title, 'en', { sensitivity: 'base' })
+      )
+      .slice(0, 6)
+      .forEach(({ cat, count }) => {
+        categories.push({
+          title: cat.title,
+          slug: cat.slug,
+          section: cat.section,
+          sectionLabel: SECTION_LABELS[cat.section],
+          count,
+          href: `/${cat.section}?category=${encodeURIComponent(cat.slug)}`,
+        });
+      });
+  }
+
+  // 3. Places
   const places: PlaceResult[] = index.places
-    .filter((place): place is IndexPlace & { title: string; slug: string } => Boolean(place.title && place.slug))
     .filter((place) => !region || place.regionSlug === region)
-    .filter(
-      (place) =>
-        (place.count ?? 0) > 0 && (words.length === 0 || words.some((word) => scoreWord(tokens(place.title), word) > 0))
-    )
-    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }))
+    .filter((place) => words.length === 0 || wordSpecs.some((spec) => scoreTier(place.tokens, spec.variants) > 0))
+    .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }))
     .slice(0, 5)
     .map((place) => ({
       title: place.title,
       slug: place.slug,
-      region: place.region ?? '',
-      count: place.count ?? 0,
+      region: place.region,
+      count: place.count,
       href: `/map?area=${encodeURIComponent(place.slug)}`,
     }));
 
-  return { query, places, businesses: businesses.slice(0, limit), total: businesses.length };
+  return { query, categories, places, businesses: businesses.slice(0, limit), total: businesses.length };
 }
 
-/** "North Shore · 42 places" from the copy, or just the region when there is no template. */
 export function placeLine(place: PlaceResult, copy: SearchCopy): string {
   const count = copy.placeCountTemplate ? fillTemplate(copy.placeCountTemplate, { count: String(place.count) }) : '';
   return [place.region, count].filter(Boolean).join(' · ');
 }
 
-/** "Kayak · Hanalei" style line for a result row. */
+export function categoryLine(category: CategoryResult, copy: SearchCopy): string {
+  const count = copy.placeCountTemplate
+    ? fillTemplate(copy.placeCountTemplate, { count: String(category.count) })
+    : `${category.count} places`;
+  return [category.sectionLabel, count].filter(Boolean).join(' · ');
+}
+
 export function businessLine(business: IndexBusiness): string {
   return [business.kind || business.categoryTitle, business.area].filter(Boolean).join(' · ');
 }
 
-// ---------- loading ----------
-const TTL_MS = 60_000;
+// ---------- loading with background stale-while-revalidate ----------
+const TTL_MS = 300_000; // 5 minutes
 
-/**
- * Loads once per server instance and reuses the result for `TTL_MS`. Requests that arrive while a
- * load is running share it. If a refresh fails, the last good result is served, so a slow or failed
- * Sanity call never turns into a failed search. Not cached in dev.
- */
 function memoize<T>(load: () => Promise<T>): () => Promise<T> {
   let last: { at: number; value: T } | undefined;
   let pending: Promise<T> | undefined;
-  return () => {
-    if (import.meta.env.DEV) return load();
-    if (last && Date.now() - last.at < TTL_MS) return Promise.resolve(last.value);
+
+  const refresh = () => {
     pending ??= load()
       .then((value) => {
         last = { at: Date.now(), value };
@@ -247,10 +321,21 @@ function memoize<T>(load: () => Promise<T>): () => Promise<T> {
       });
     return pending;
   };
+
+  return () => {
+    if (import.meta.env.DEV) return load();
+    if (last) {
+      if (Date.now() - last.at >= TTL_MS) void refresh();
+      return Promise.resolve(last.value);
+    }
+    return refresh();
+  };
 }
 
-/** The index is small (hundreds of listings), so it is kept in memory per server instance. */
-export const getSearchIndex = memoize(() => getSanityClient().fetch<SearchIndex>(SEARCH_INDEX_QUERY));
+export const getSearchIndex = memoize(async () => {
+  const raw = await getSanityClient().fetch<RawSearchIndex>(SEARCH_INDEX_QUERY);
+  return compileSearchIndex(raw);
+});
 
 export const loadSearchCopy = memoize(async (): Promise<SearchCopy> => {
   const copy = await getSanityClient().fetch<SearchCopy | null>(SEARCH_PAGE_QUERY);

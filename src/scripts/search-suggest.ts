@@ -23,6 +23,8 @@ interface Payload {
 }
 
 const DELAY_MS = 150;
+const MAX_CACHE = 30;
+const cache = new Map<string, Payload>();
 let counter = 0;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) {
@@ -127,21 +129,33 @@ function attach(form: HTMLFormElement) {
   };
 
   const request = async () => {
-    const q = input.value.trim();
-    if (q.length < 2) {
+    const raw = input.value.trim();
+    if (raw.length < 2) {
       close();
+      return;
+    }
+    const q = raw.replace(/\s+/g, ' ').toLowerCase();
+    const region = regionSelect?.value.trim() ?? '';
+    const cacheKey = `${region}|${q}`;
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      render(cached);
       return;
     }
     controller?.abort();
     controller = new AbortController();
     try {
-      const region = regionSelect?.value.trim() ?? '';
       const params = new URLSearchParams({ q });
       if (region) params.set('region', region);
       const response = await fetch(`/api/search.json?${params.toString()}`, { signal: controller.signal });
       if (!response.ok) return close();
       const payload = (await response.json()) as Payload;
-      if (input.value.trim() === q) render(payload);
+      if (cache.size >= MAX_CACHE) {
+        const oldest = cache.keys().next().value;
+        if (oldest !== undefined) cache.delete(oldest);
+      }
+      cache.set(cacheKey, payload);
+      if (input.value.trim().replace(/\s+/g, ' ').toLowerCase() === q) render(payload);
     } catch {
       // Aborted or offline: leave the form to submit normally.
     }

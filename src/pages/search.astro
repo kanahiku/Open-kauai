@@ -7,7 +7,8 @@ import PageLayout from '~/layouts/PageLayout.astro';
 import ListingCard from '~/components/home/ListingCard.astro';
 import { assetUrl } from '~/utils/assets';
 import { fillTemplate } from '~/lib/business-page';
-import { getSearchIndex, loadSearchCopy, placeLine, search } from '~/lib/search';
+import { categoryLine, getSearchIndex, loadSearchCopy, placeLine, search } from '~/lib/search';
+import { SECTION_ICONS } from '~/lib/sections';
 import { getSiteSettings } from '~/lib/site';
 import searchIcon from '~/assets/icons/search.svg';
 import mapPin from '~/assets/icons/map-pin.svg';
@@ -18,10 +19,10 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80);
 const region = (Astro.url.searchParams.get('region') ?? '').trim().slice(0, 60);
 const [copy, settings, index] = await Promise.all([loadSearchCopy(), getSiteSettings(), getSearchIndex()]);
-const regions = (index.regions ?? []).filter((r): r is { slug: string; title: string } => Boolean(r.slug && r.title));
+const regions = index.regions;
 const activeRegion = regions.find((r) => r.slug === region);
 const results = q || activeRegion ? search(index, q, new Date(), 48, activeRegion?.slug) : undefined;
-const hasResults = results ? results.places.length + results.businesses.length > 0 : false;
+const hasResults = results ? results.categories.length + results.places.length + results.businesses.length > 0 : false;
 const queryLabel = q || activeRegion?.title || '';
 ---
 
@@ -113,10 +114,34 @@ const queryLabel = q || activeRegion?.title || '';
           {copy.resultsTemplate && (
             <p class="font-sans text-xs leading-4 text-muted">
               {fillTemplate(copy.resultsTemplate, {
-                count: String(results.total + results.places.length),
+                count: String(results.total + results.places.length + results.categories.length),
                 query: activeRegion && q ? `${q} in ${activeRegion.title}` : queryLabel,
               })}
             </p>
+          )}
+
+          {results.categories.length > 0 && (
+            <div class="flex flex-col gap-4">
+              <h2 class="font-display text-[13px] leading-4 tracking-[1.6px] text-teal uppercase">
+                {copy.categoriesTitle || 'Categories'}
+              </h2>
+              <ul class="flex flex-wrap gap-3">
+                {results.categories.map((category) => (
+                  <li>
+                    <a
+                      href={category.href}
+                      class="flex items-center gap-3 rounded-card border border-line bg-white px-4 py-3 transition-colors hover:border-teal"
+                    >
+                      <img src={assetUrl(SECTION_ICONS[category.section].shelf)} alt="" class="size-5 shrink-0" />
+                      <span class="flex flex-col">
+                        <span class="font-serif text-[18px] leading-6 text-ink">{category.title}</span>
+                        <span class="font-sans text-xs leading-4 text-muted">{categoryLine(category, copy)}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {results.places.length > 0 && (

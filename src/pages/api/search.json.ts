@@ -3,7 +3,7 @@
  * search box. Labels and lines come from the `searchPage` document and the listings.
  */
 import type { APIRoute } from 'astro';
-import { businessLine, getSearchIndex, loadSearchCopy, placeLine, search } from '~/lib/search';
+import { businessLine, categoryLine, getSearchIndex, loadSearchCopy, placeLine, search } from '~/lib/search';
 import { fillTemplate } from '~/lib/business-page';
 import { SECTION_ICONS } from '~/lib/sections';
 import { assetUrl } from '~/utils/assets';
@@ -13,21 +13,30 @@ import type { SectionKey } from '~/lib/sanity/queries';
 export const prerender = false;
 
 export const GET: APIRoute = async ({ url }) => {
-  const q = (url.searchParams.get('q') ?? '').slice(0, 80);
+  const q = (url.searchParams.get('q') ?? '').trim().slice(0, 80);
   const region = (url.searchParams.get('region') ?? '').trim().slice(0, 60);
   const headers = {
     'Content-Type': 'application/json',
-    'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+    'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600',
   };
 
   try {
     const [index, copy] = await Promise.all([getSearchIndex(), loadSearchCopy()]);
-    const results = search(index, q, new Date(), 5, region || undefined);
+    const results = search(index, q, new Date(), 6, region || undefined);
 
     const body = {
       query: q,
       total: results.total,
       groups: [
+        {
+          title: copy.categoriesTitle || 'Categories',
+          items: results.categories.slice(0, 4).map((category) => ({
+            label: category.title,
+            line: categoryLine(category, copy),
+            href: category.href,
+            icon: assetUrl(SECTION_ICONS[category.section].shelf),
+          })),
+        },
         {
           title: copy.placesTitle ?? '',
           icon: assetUrl(mapPin),

@@ -66,7 +66,7 @@ function cellText(value) {
 export async function readSheet(file, sheetName = SHEET_NAME) {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(file);
-  const sheet = workbook.getWorksheet(sheetName);
+  const sheet = sheetName ? workbook.getWorksheet(sheetName) : workbook.worksheets[0];
   if (!sheet) throw new Error(`The sheet "${sheetName}" was not found in ${file}.`);
 
   const headers = sheet
@@ -147,7 +147,7 @@ export function parseSheetHours(raw) {
   if (!text) return null;
   const windows = [];
   const whole = text.replace(/^open /i, '');
-  if (/^24 hours$/i.test(whole)) return [{ days: [...DAYS], opens: '00:00', closes: '23:59' }];
+  if (/^24 hours(?:\s+every day)?$/i.test(whole)) return [{ days: [...DAYS], opens: '00:00', closes: '23:59' }];
 
   for (const segment of text.split(';').map((part) => part.trim())) {
     const match = segment.match(DAY_SPEC);
@@ -207,9 +207,9 @@ export function parseOfferings(text, max = 14) {
   return [...new Set(items)].slice(0, max);
 }
 
-/** "People often mention a, b, c and d." -> ["A", "B", "C", "D"] */
+/** "People often mention a, b, c and d." or "a, b, c and d." -> ["A", "B", "C", "D"] */
 export function parseMentions(text) {
-  const match = clean(text).match(/^people often mention (.+?)\.?$/i);
+  const match = clean(text).match(/^(?:people often mention\s+)?(.+?)\.?$/i);
   if (!match) return [];
   const parts = match[1].split(/,\s*/);
   const last = parts.pop();
@@ -267,8 +267,8 @@ const photoNotUsable = (gaps) => /main photo is a logo|no real photo/i.test(gaps
  * One sheet row -> the facts for one business. `notes` lists anything the person reviewing the
  * dry run should know about this row.
  */
-export function mapRow(sheetRow) {
-  const row = applyFieldFixes(sheetRow);
+export function mapRow(sheetRow, { applyOverrides = true } = {}) {
+  const row = applyOverrides ? applyFieldFixes(sheetRow) : sheetRow;
   const notes = [];
   const name = clean(row['Business name']);
   const section = clean(row['Category']).toLowerCase();
@@ -278,15 +278,16 @@ export function mapRow(sheetRow) {
   const tab = clean(row['From tab']);
   const sourceId = clean(row['Source ID (HVCB or OpenKauai.org)']).replace(/\.0+$/, '');
   const hiddenBy =
-    HIDE_NOTES.find((note) => fitNote.includes(note)) ?? (HIDDEN.has(row.__row) ? 'not shown for now' : undefined);
+    HIDE_NOTES.find((note) => fitNote.includes(note)) ??
+    (applyOverrides && HIDDEN.has(row.__row) ? 'not shown for now' : undefined);
 
   // ----- coordinates
   const lat = Number.parseFloat(row['Latitude']);
   const lng = Number.parseFloat(row['Longitude']);
   let location;
   if (Number.isFinite(lat) && Number.isFinite(lng)) {
-    if (NO_PIN.has(row.__row)) notes.push('No map pin (decided: no storefront or a home address)');
-    else if (keepsOffMap(gaps) && !PIN.has(row.__row))
+    if (applyOverrides && NO_PIN.has(row.__row)) notes.push('No map pin (decided: no storefront or a home address)');
+    else if (keepsOffMap(gaps) && !(applyOverrides && PIN.has(row.__row)))
       notes.push('Has coordinates but the sheet says there is no fixed place: kept off the map');
     else location = { lat, lng };
   }
@@ -376,11 +377,12 @@ export function mapRow(sheetRow) {
   // ----- photos
   const mainUrl = toUrl(row['Main photo']);
   const extraUrl = toUrl(row['Extra photos']);
+  const forceMain = applyOverrides && USE_MAIN_PHOTO.has(row.__row);
   let photoUrls = [];
-  if (mainUrl && (!photoNotUsable(gaps) || USE_MAIN_PHOTO.has(row.__row))) photoUrls = [mainUrl];
+  if (mainUrl && (!photoNotUsable(gaps) || forceMain)) photoUrls = [mainUrl];
   else if (extraUrl) photoUrls = [];
   if (extraUrl) photoUrls.push(extraUrl);
-  const mainFlagged = Boolean(mainUrl && photoNotUsable(gaps) && !USE_MAIN_PHOTO.has(row.__row));
+  const mainFlagged = Boolean(mainUrl && photoNotUsable(gaps) && !forceMain);
 
   return {
     row: row.__row,
@@ -394,7 +396,8 @@ export function mapRow(sheetRow) {
     location,
     hasAddress: Boolean(doc.address),
     hiddenBy,
-    keepsOffMap: NO_PIN.has(row.__row) || (keepsOffMap(gaps) && !PIN.has(row.__row)),
+    keepsOffMap:
+      (applyOverrides && NO_PIN.has(row.__row)) || (keepsOffMap(gaps) && !(applyOverrides && PIN.has(row.__row))),
     mainFlagged,
     photoUrls,
     notes,

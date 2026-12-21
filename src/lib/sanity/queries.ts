@@ -8,7 +8,7 @@ export type SectionKey = (typeof SECTION_KEYS)[number];
 const IMAGE = `{ alt, hotspot, crop, asset }`;
 
 /** Fields needed to render a listing card and compute its open/closed status. */
-const BUSINESS_FIELDS = `
+export const BUSINESS_FIELDS = `
   _id,
   name,
   "slug": slug.current,
@@ -442,26 +442,20 @@ export const SEARCH_PAGE_QUERY = `*[_id == "searchPage"][0]{
 }`;
 
 /**
- * Everything the search needs, in one small query: all listed businesses with what a card shows,
- * and all towns with their region. Matching happens in code (`src/lib/search.ts`) so that
- * "kapaa" finds "Kapaʻa" and "poipu" finds "Poʻipū".
+ * Everything the search needs, in one small query: all listed businesses (with details, mentions,
+ * offerings, quick facts and how to visit), categories, towns, regions, and fact labels.
+ * Region look-ups happen once in code via `regions[].areaIds` instead of 400+ GROQ subqueries.
  */
 export const SEARCH_INDEX_QUERY = `{
   "businesses": *[_type == "business" && listed != false] {
-    ${BUSINESS_FIELDS},
-    "categoryTitle": category->title,
-    "section": category->section,
-    "regionSlug": *[_type == "region" && references(^.area._ref)][0].slug.current
+    ${BUSINESS_FIELDS}, description, mentions,
+    offerings[]{ title, note }, goodToKnow[]{ title, note },
+    quickFacts, bookingStyle, ownerIdentity,
+    "areaId": area._ref, "categorySlug": category->slug.current,
+    "categoryTitle": category->title, "section": category->section
   },
-  "places": *[_type == "area"] {
-    "slug": slug.current,
-    title,
-    "region": *[_type == "region" && references(^._id)][0].title,
-    "regionSlug": *[_type == "region" && references(^._id)][0].slug.current,
-    "count": count(*[_type == "business" && listed != false && references(^._id)])
-  },
-  "regions": *[_type == "region"] | order(order asc, title asc) {
-    "slug": slug.current,
-    title
-  }
+  "categories": *[_type == "category"] | order(order asc, title asc) { "slug": slug.current, title, section },
+  "places": *[_type == "area"] { _id, "slug": slug.current, title },
+  "regions": *[_type == "region"] | order(order asc, title asc) { "slug": slug.current, title, "areaIds": areas[]._ref },
+  "labels": *[_id == "businessPage"][0] { quickFactLabels, bookingStyleLabels }
 }`;
