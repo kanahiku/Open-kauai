@@ -192,7 +192,7 @@ export function toCard(business: RawBusiness, now: Date): ListingCardData | unde
 
 const POPOVER = { width: 300, height: 96, gap: 10, margin: 8 } as const;
 
-const SHELF_SIZE = 4;
+const SHELF_SIZE = 12;
 
 /**
  * The first `limit` cards, taking ones with a photo not yet used before any repeat, so a shelf never

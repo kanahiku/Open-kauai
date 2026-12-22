@@ -1,8 +1,6 @@
 ---
 /**
- * Horizontal shelf of listing cards with a section header.
- * Cards scroll horizontally on small screens. The arrow buttons are decorative
- * until the carousel controls ship.
+ * Horizontal shelf of listing cards with a section header and prev/next slider controls.
  */
 import ListingCard from '~/components/home/ListingCard.astro';
 import { assetUrl } from '~/utils/assets';
@@ -20,6 +18,7 @@ const { shelf, seeAllLabel, first = false, labels } = Astro.props;
 ---
 
 <section
+  data-shelf
   class:list={['px-5 pb-6 lg:px-[120px] lg:pb-10', first ? 'pt-8 lg:pt-[92px]' : 'pt-5 lg:pt-10']}
   aria-labelledby={`shelf-${shelf.id}`}
 >
@@ -49,7 +48,12 @@ const { shelf, seeAllLabel, first = false, labels } = Astro.props;
             </a>
           )
         }
-        <span aria-hidden="true" class="hidden rounded-pill border border-line bg-white p-2.5 lg:flex">
+        <button
+          type="button"
+          data-shelf-prev
+          aria-label={`Previous ${shelf.title}`}
+          class="hidden cursor-pointer rounded-pill border border-line bg-white p-2.5 text-ink transition-colors hover:bg-teal-wash focus-visible:ring-2 focus-visible:ring-sky focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white lg:flex"
+        >
           <svg
             width="18"
             height="18"
@@ -57,10 +61,15 @@ const { shelf, seeAllLabel, first = false, labels } = Astro.props;
             fill="none"
             stroke="currentColor"
             stroke-width="2"
-            class="text-ink"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg
+            aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg
           >
-        </span>
-        <span aria-hidden="true" class="hidden rounded-pill border border-line bg-white p-2.5 lg:flex">
+        </button>
+        <button
+          type="button"
+          data-shelf-next
+          aria-label={`Next ${shelf.title}`}
+          class="hidden cursor-pointer rounded-pill border border-line bg-white p-2.5 text-ink transition-colors hover:bg-teal-wash focus-visible:ring-2 focus-visible:ring-sky focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white lg:flex"
+        >
           <svg
             width="18"
             height="18"
@@ -68,14 +77,15 @@ const { shelf, seeAllLabel, first = false, labels } = Astro.props;
             fill="none"
             stroke="currentColor"
             stroke-width="2"
-            class="text-ink"><path d="M5 12h14M12 5l7 7-7 7"></path></svg
+            aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"></path></svg
           >
-        </span>
+        </button>
       </div>
     </div>
 
     <ul
-      class="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 sm:gap-6 lg:mx-0 lg:scroll-px-0 lg:px-0"
+      data-shelf-track
+      class="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:gap-6 lg:mx-0 lg:scroll-px-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
     >
       {
         shelf.items.map((item) => (
@@ -87,3 +97,43 @@ const { shelf, seeAllLabel, first = false, labels } = Astro.props;
     </ul>
   </div>
 </section>
+
+<script>
+  function initShelves() {
+    document.querySelectorAll<HTMLElement>('[data-shelf]').forEach((shelf) => {
+      if (shelf.dataset.shelfInit === '1') return;
+      const track = shelf.querySelector<HTMLElement>('[data-shelf-track]');
+      const prev = shelf.querySelector<HTMLButtonElement>('[data-shelf-prev]');
+      const next = shelf.querySelector<HTMLButtonElement>('[data-shelf-next]');
+      if (!track || !prev || !next) return;
+      shelf.dataset.shelfInit = '1';
+
+      const getStep = () => {
+        const firstCard = track.querySelector<HTMLElement>('li');
+        const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap || '24') || 24;
+        return firstCard ? firstCard.offsetWidth + gap : 306;
+      };
+
+      const update = () => {
+        const maxScroll = track.scrollWidth - track.clientWidth;
+        prev.disabled = track.scrollLeft <= 2;
+        next.disabled = maxScroll <= 2 || track.scrollLeft >= maxScroll - 2;
+      };
+
+      prev.addEventListener('click', () => {
+        track.scrollBy({ left: -getStep(), behavior: 'smooth' });
+      });
+
+      next.addEventListener('click', () => {
+        track.scrollBy({ left: getStep(), behavior: 'smooth' });
+      });
+
+      track.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update, { passive: true });
+      update();
+    });
+  }
+
+  initShelves();
+  document.addEventListener('astro:page-load', initShelves);
+</script>
