@@ -146,7 +146,7 @@ export function parseSheetHours(raw) {
   const text = clean(raw);
   if (!text) return null;
   const windows = [];
-  const whole = text.replace(/^open /i, '');
+  const whole = text.replace(/^(?:reservations )?open /i, '');
   if (/^24 hours(?:\s+every day)?$/i.test(whole)) return [{ days: [...DAYS], opens: '00:00', closes: '23:59' }];
 
   for (const segment of text.split(';').map((part) => part.trim())) {

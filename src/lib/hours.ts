@@ -129,6 +129,10 @@ function validWindows(windows: OpeningWindow[] | null | undefined): ValidWindow[
   return result.sort((a, b) => a.opens - b.opens);
 }
 
+/** "Open 24 hours" is stored as 00:00 to 23:59. */
+const isAllDay = (window: { opens: number; closes: number }): boolean =>
+  window.opens === 0 && window.closes === 23 * 60 + 59;
+
 /** Usable opening windows for one weekday, in minutes since midnight, earliest first. */
 export function windowsOnDay(
   windows: OpeningWindow[] | null | undefined,
@@ -152,6 +156,7 @@ export function getTodayHours(windows: OpeningWindow[] | null | undefined, now: 
   const { weekday } = hawaiiNow(now);
   const todays = validWindows(windows).filter((window) => window.days.includes(weekday));
   if (todays.length === 0) return undefined;
+  if (todays.some(isAllDay)) return 'open 24 hours';
   return todays.map((window) => `${formatTime(window.opens)} to ${formatTime(window.closes)}`).join(' and ');
 }
 
@@ -206,6 +211,7 @@ export function getListingStatus(
 
   const current = todays.find((window) => minutes >= window.opens && minutes < window.closes);
   if (current) {
+    if (isAllDay(current)) return { open: true, label: 'Open 24 hours', needsConfirmation: false };
     return { open: true, label: `Open · until ${formatTime(current.closes)}`, needsConfirmation: false };
   }
 
