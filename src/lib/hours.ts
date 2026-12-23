@@ -151,12 +151,15 @@ export function hasWeeklyHours(windows: OpeningWindow[] | null | undefined): boo
 /**
  * Today's opening windows in Hawaiʻi time as readable text, e.g. "8 am to 4 pm" or
  * "8 am to 12 pm and 1 pm to 5 pm". Undefined when no usable window falls on today.
+ * An all-day window also returns undefined: the listing's own hours note
+ * (for example "Reservations open 24 hours every day") reads better than
+ * a generated "12 am to 11:59 pm".
  */
 export function getTodayHours(windows: OpeningWindow[] | null | undefined, now: Date = new Date()): string | undefined {
   const { weekday } = hawaiiNow(now);
   const todays = validWindows(windows).filter((window) => window.days.includes(weekday));
   if (todays.length === 0) return undefined;
-  if (todays.some(isAllDay)) return 'open 24 hours';
+  if (todays.length === 1 && isAllDay(todays[0])) return undefined;
   return todays.map((window) => `${formatTime(window.opens)} to ${formatTime(window.closes)}`).join(' and ');
 }
 
