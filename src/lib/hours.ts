@@ -48,6 +48,8 @@ export interface ListingStatus {
   needsConfirmation: boolean;
   /** True for by-booking listings and places with no opening hours. */
   noSchedule?: boolean;
+  /** True when the current opening window is all-day (00:00 to 23:59). */
+  allDay?: boolean;
 }
 
 const TIME_24H = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -214,7 +216,7 @@ export function getListingStatus(
 
   const current = todays.find((window) => minutes >= window.opens && minutes < window.closes);
   if (current) {
-    if (isAllDay(current)) return { open: true, label: 'Open 24 hours', needsConfirmation: false };
+    if (isAllDay(current)) return { open: true, label: 'Open 24 hours', needsConfirmation: false, allDay: true };
     return { open: true, label: `Open · until ${formatTime(current.closes)}`, needsConfirmation: false };
   }
 

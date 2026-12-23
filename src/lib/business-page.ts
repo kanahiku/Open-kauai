@@ -237,9 +237,11 @@ export function buildBusinessPage(input: {
     ? ''
     : status.needsConfirmation
       ? (copy.confirmHeading ?? '')
-      : status.open
-        ? (copy.openHeading ?? '')
-        : (copy.closedHeading ?? '');
+      : status.allDay
+        ? status.label
+        : status.open
+          ? (copy.openHeading ?? '')
+          : (copy.closedHeading ?? '');
   const todayText =
     status.needsConfirmation || status.noSchedule ? undefined : getTodayHours(business.openingHours, now);
   const todayHours = todayText && copy.todayTemplate ? copy.todayTemplate.replace('{hours}', todayText) : '';
