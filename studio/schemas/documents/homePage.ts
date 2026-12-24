@@ -29,6 +29,7 @@ export const homePage = defineType({
     { name: 'seo', title: 'SEO' },
     { name: 'hero', title: 'Hero', default: true },
     { name: 'sections', title: 'Sections' },
+    { name: 'videos', title: 'Videos' },
     { name: 'madeHere', title: 'Made here' },
   ],
   fields: [
@@ -93,6 +94,34 @@ export const homePage = defineType({
             defineField({ name: 'shelfTitle', title: 'Shelf title', type: 'string' }),
           ],
           preview: { select: { title: 'tileTitle', subtitle: 'section' } },
+        }),
+      ],
+    }),
+
+    defineField({ name: 'videosTitle', title: 'Heading', type: 'string', group: 'videos' }),
+    defineField({ name: 'videosBody', title: 'Line under the heading', type: 'text', rows: 2, group: 'videos' }),
+    defineField({
+      name: 'videos',
+      title: 'Videos',
+      type: 'array',
+      group: 'videos',
+      description: 'Shown four to a row on desktop. Remove them all to hide the section.',
+      of: [
+        defineArrayMember({
+          type: 'object',
+          name: 'homeVideo',
+          fields: [
+            defineField({ name: 'title', title: 'Title', type: 'string', validation: (Rule) => Rule.required() }),
+            defineField({
+              name: 'url',
+              title: 'YouTube link',
+              type: 'url',
+              validation: (Rule) => Rule.required(),
+            }),
+            defineField({ name: 'length', title: 'Length', type: 'string', description: 'For example "5 min".' }),
+            imageWithAlt('thumbnail', 'Thumbnail'),
+          ],
+          preview: { select: { title: 'title', subtitle: 'length', media: 'thumbnail' } },
         }),
       ],
     }),

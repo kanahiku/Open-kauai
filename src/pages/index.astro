@@ -2,6 +2,7 @@
 import PageLayout from '~/layouts/PageLayout.astro';
 import HomeHero from '~/components/home/HomeHero.astro';
 import HomeCategories from '~/components/home/HomeCategories.astro';
+import HomeVideos from '~/components/home/HomeVideos.astro';
 import ListingShelf from '~/components/home/ListingShelf.astro';
 import MadeHere from '~/components/home/MadeHere.astro';
 import { loadHomeContent } from '~/lib/home';
@@ -24,6 +25,7 @@ const [home, settings] = await Promise.all([loadHomeContent(), getSiteSettings()
 >
   <HomeHero hero={home.hero} />
   <HomeCategories title={home.startTitle} tiles={home.tiles} />
+  {home.videos && <HomeVideos data={home.videos} />}
   {
     home.shelves.map((shelf, index) => (
       <ListingShelf shelf={shelf} seeAllLabel={home.seeAllLabel} first={index === 0} labels={settings.listingLabels} />

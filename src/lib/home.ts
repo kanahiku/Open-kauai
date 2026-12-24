@@ -14,6 +14,7 @@ import {
 } from '~/lib/sanity/queries';
 import { getListingStatus, type HoursKind, type OpeningWindow } from '~/lib/hours';
 import { SECTION_ICONS } from '~/lib/sections';
+import { buildVideos, type HomeVideosData, type RawHomeVideos } from '~/lib/home-videos';
 import { MAP_FRAME, projectToFrame } from '~/lib/map';
 
 // ---------- Sanity shapes ----------
@@ -48,7 +49,7 @@ interface RawSection {
   shelfTitle?: string;
 }
 
-interface RawHomePage {
+interface RawHomePage extends RawHomeVideos {
   seoTitle?: string;
   seoDescription?: string;
   heroEyebrow?: string;
@@ -156,6 +157,7 @@ export interface HomeContent {
   startTitle?: string;
   seeAllLabel?: string;
   tiles: HomeTile[];
+  videos?: HomeVideosData;
   shelves: ShelfData[];
   madeHere?: MadeHereData;
 }
@@ -346,6 +348,7 @@ export function buildHomeContent(
     startTitle: page.startTitle,
     seeAllLabel: page.seeAllLabel,
     tiles,
+    videos: buildVideos(page),
     shelves,
     madeHere: buildMadeHere(page, now),
   };

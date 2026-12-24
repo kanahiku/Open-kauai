@@ -71,6 +71,9 @@ export const HOME_PAGE_QUERY = `*[_id == "homePage"][0] {
     shelfEyebrow,
     shelfTitle
   },
+  videosTitle,
+  videosBody,
+  videos[] { title, url, length, thumbnail ${IMAGE} },
   madeHereEyebrow,
   madeHereTitle,
   madeHereBody,
